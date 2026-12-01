@@ -10,6 +10,12 @@ python3 make_video.py episodes/ep001.py --out ../runs/absurd_ep001 --hd   # 1080
 python3 make_video.py episodes/ep001.py --out ../runs/absurd_ep001 --shots 3,5   # redo some shots
 ```
 
+**Narration and sound:** the default narrator is ElevenLabs (`--tts eleven`, voice `brian`; also `eric`, `daniel`, `bill`, or any voice ID via `--voice`). ElevenLabs returns exact character timings, so captions sync perfectly. Each episode's `SFX` dict generates sound effects with ElevenLabs and mixes them under the narration (`--no-sfx` to skip). `--tts piper` uses the free local voice instead. Narration and effects are cached, so only changed lines or effects cost credits.
+
+**Captions:** one word at a time, popping in with a slight overshoot. The strongest word of each line is yellow.
+
+**Look:** soft shadows, ambient occlusion, gradient skies, textured grass, depth of field. Characters blink (`auto_blink`), raise or furrow eyebrows (`brows_up`) and can talk (`talk`).
+
 Output: `final.mp4`, with shot files, narration and per-line audio in `work/`. Shots that already exist at the right length are reused, so editing one shot only re-renders that one.
 
 **Requirements** (all installed in this environment): Blender 4.x, `xvfb` (a virtual display, so Eevee renders headless), `ffmpeg`, `piper-tts` plus a voice model (default `~/.local/share/piper/en_US-ryan-high.onnx`), and optionally `faster-whisper` for word-accurate caption timing.

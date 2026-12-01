@@ -24,8 +24,8 @@ getattr(episode, f"shot_{shot_no}")(frames)
 s = bpy.context.scene
 if os.environ.get("QUALITY", "fast") == "fast":
     s.eevee.taa_render_samples = int(os.environ.get("SAMPLES", "8"))
-    s.eevee.use_gtao = os.environ.get("GTAO", "0") == "1"
-    s.eevee.use_soft_shadows = False
+    s.eevee.use_gtao = os.environ.get("GTAO", "1") == "1"
+    s.eevee.use_soft_shadows = os.environ.get("SOFT", "1") == "1"
     s.eevee.shadow_cube_size = "512"
     s.eevee.shadow_cascade_size = "1024"
 s.frame_start, s.frame_end = 1, frames

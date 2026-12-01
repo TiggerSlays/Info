@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import ast
 import hashlib
+import json
 import math
 import os
 import re
@@ -33,9 +34,9 @@ def read_episode(path):
     found = {}
     for node in tree.body:
         if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
-            if node.targets[0].id in ("LINES", "TITLE"):
+            if node.targets[0].id in ("LINES", "TITLE", "SFX"):
                 found[node.targets[0].id] = ast.literal_eval(node.value)
-    return found.get("TITLE", ""), found["LINES"]
+    return found.get("TITLE", ""), found["LINES"], found.get("SFX", {})
 
 
 def tts(text, voice, out_wav, length_scale=1.0):
@@ -115,18 +116,50 @@ def render_shot(ep_file, i, frames, out, width, height):
     print(f"  shot {i}: {frames} frames in {time.time() - t0:.0f}s")
 
 
-def captions_filter(words, height, workdir):
-    size = int(height * 0.06)
+STOP = set("the a an and to of your you is are it its this that at in on off by for with while then just like".split())
+
+
+def captions_filter(words, height, workdir, line_of=None):
+    """One word at a time, centred, popping in (scale overshoot). The last strong word of
+    each line is yellow for punch."""
+    size = int(height * 0.068)
+    punch = set()
+    if line_of is not None:
+        by_line = {}
+        for k, li in enumerate(line_of):
+            by_line.setdefault(li, []).append(k)
+        for ks in by_line.values():
+            strong = [k for k in ks if re.sub(r"\W", "", words[k][0]).lower() not in STOP and len(words[k][0]) > 3]
+            if strong:
+                punch.add(strong[-1])
     parts = []
     for k, (w, a, b) in enumerate(words):
         tf = os.path.join(workdir, f"w{k:03d}.txt")
         with open(tf, "w") as f:
-            f.write(w.lower())
+            f.write(re.sub(r"[^\w'’-]", "", w).lower())
+        color = "0xFFE14D" if k in punch else "white"
+        fs = f"'{size}*(1+0.28*max(0\\,1-(t-{a:.3f})/0.09))'"
         parts.append(
-            f"drawtext=fontfile={CAPTION_FONT}:textfile={tf}:fontsize={size}:fontcolor=white:"
-            f"borderw={max(4, size // 9)}:bordercolor=black@0.85:shadowx=0:shadowy=4:shadowcolor=black@0.5:"
-            f"x=(w-text_w)/2:y=h*0.6:enable='between(t,{a:.3f},{b:.3f})'")
+            f"drawtext=fontfile={CAPTION_FONT}:textfile={tf}:fontsize={fs}:fontcolor={color}:"
+            f"borderw={max(5, size // 8)}:bordercolor=black:shadowx=0:shadowy=6:shadowcolor=black@0.45:"
+            f"x=(w-text_w)/2:y=h*0.62-text_h/2:enable='between(t,{a:.3f},{b:.3f})'")
     return ",".join(parts)
+
+
+def mix_sfx(narration, sfx_items, out_wav):
+    """sfx_items: [(wav, start_seconds, volume)]. Narration stays on top."""
+    if not sfx_items:
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", narration, out_wav], check=True)
+        return
+    cmd = ["ffmpeg", "-v", "error", "-y", "-i", narration]
+    chains = []
+    for k, (wav, st, vol) in enumerate(sfx_items, 1):
+        cmd += ["-i", wav]
+        ms = int(st * 1000)
+        chains.append(f"[{k}]aformat=channel_layouts=mono,adelay={ms}:all=1,volume={vol}[s{k}]")
+    labels = "".join(f"[s{k}]" for k in range(1, len(sfx_items) + 1))
+    graph = ";".join(chains) + f";[0]aformat=channel_layouts=mono[n];[n]{labels}amix=inputs={len(sfx_items) + 1}:normalize=0:duration=first[m]"
+    subprocess.run(cmd + ["-filter_complex", graph, "-map", "[m]", out_wav], check=True)
 
 
 def main():
@@ -134,7 +167,9 @@ def main():
     ap.add_argument("episode")
     ap.add_argument("--out", required=True)
     ap.add_argument("--hd", action="store_true", help="1080x1920 instead of 720x1280")
-    ap.add_argument("--voice", default=DEFAULT_VOICE, help="Piper .onnx voice model")
+    ap.add_argument("--tts", choices=["eleven", "piper"], default="eleven")
+    ap.add_argument("--voice", default="", help="ElevenLabs voice name/id (default brian) or Piper .onnx path")
+    ap.add_argument("--no-sfx", action="store_true")
     ap.add_argument("--speed", type=float, default=1.0, help="narration length scale (>1 = slower)")
     ap.add_argument("--shots", default="", help="comma list of shots to (re)render; default all missing")
     ap.add_argument("--jobs", type=int, default=2, help="shots rendered in parallel")
@@ -145,19 +180,28 @@ def main():
     work = os.path.join(out, "work")
     os.makedirs(work, exist_ok=True)
     width, height = (1080, 1920) if args.hd else (720, 1280)
-    title, lines = read_episode(ep_file)
+    title, lines, sfx = read_episode(ep_file)
+    voice = args.voice or ("brian" if args.tts == "eleven" else DEFAULT_VOICE)
     print(f"episode: {title} ({len(lines)} lines)")
 
-    # 1. narration
-    parts, durs = [], []
+    # 1. narration (cached per line: only changed lines are regenerated)
+    parts, durs, line_words = [], [], []
     for i, ln in enumerate(lines, 1):
-        h = hashlib.sha1(f"{ln}|{args.voice}|{args.speed}".encode()).hexdigest()[:8]
+        h = hashlib.sha1(f"{args.tts}|{ln}|{voice}|{args.speed}".encode()).hexdigest()[:8]
         p = os.path.join(work, f"line{i}_{h}.wav")
-        if os.path.exists(p):          # reuse: Piper timing varies run to run
-            with wave.open(p) as w:
-                durs.append(w.getnframes() / w.getframerate())
-        else:
-            durs.append(tts(ln, args.voice, p, args.speed))
+        wj = p.replace(".wav", ".words.json")
+        if not os.path.exists(p):
+            if args.tts == "eleven":
+                import eleven
+                ws = eleven.speak(ln, voice, p, previous_text=" ".join(lines[:i - 1])[-300:],
+                                  next_text=lines[i] if i < len(lines) else "")
+                with open(wj, "w") as f:
+                    json.dump(ws, f)
+            else:
+                tts(ln, voice, p, args.speed)
+        with wave.open(p) as w:
+            durs.append(w.getnframes() / w.getframerate())
+        line_words.append(json.load(open(wj)) if os.path.exists(wj) else None)
         parts.append(p)
     gaps = [GAP] * (len(lines) - 1) + [TAIL]
     narration = os.path.join(work, "narration.wav")
@@ -193,12 +237,47 @@ def main():
             f.write(f"file '{p}'\n")
     silent = os.path.join(work, "silent.mp4")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", silent], check=True)
-    words = word_times(lines, durs, starts, narration)
-    vf = captions_filter(words, height, work)
+    if all(lw is not None for lw in line_words):      # exact timings from ElevenLabs
+        words, line_of, line_end = [], [], []
+        for li, (lw, st, d) in enumerate(zip(line_words, starts, durs)):
+            for (w, a, b) in lw:
+                words.append((w, st + a, st + b))
+                line_of.append(li)
+                line_end.append(st + d + 0.08)
+        fixed = []
+        for k, (w, a, b) in enumerate(words):
+            nxt = words[k + 1][1] if k + 1 < len(words) else b + 0.4
+            end = min(max(b, min(nxt, a + 1.2)), nxt, line_end[k]) if k + 1 < len(words) else b + 0.4
+            fixed.append((w, a, max(a + 0.05, end)))
+        words = fixed
+    else:
+        words = word_times(lines, durs, starts, narration)
+        line_of = []
+        for li, ln in enumerate(lines):
+            line_of += [li] * len(re.findall(r"[\w'’-]+", ln))
+    vf = captions_filter(words, height, work, line_of if len(line_of) == len(words) else None)
+
+    audio = narration
+    if sfx and not args.no_sfx:
+        import eleven
+        items = []
+        for shot_no, effects in sfx.items():
+            si = int(shot_no) - 1
+            shot_start = sum(frames[:si]) / FPS
+            shot_len = frames[si] / FPS
+            for prompt, frac, secs, vol in effects:
+                h = hashlib.sha1(f"{prompt}|{secs}".encode()).hexdigest()[:8]
+                wav = os.path.join(work, f"sfx_{h}.wav")
+                if not os.path.exists(wav):
+                    eleven.sound_effect(prompt, wav, seconds=secs)
+                items.append((wav, shot_start + frac * shot_len, vol))
+        audio = os.path.join(work, "mix.wav")
+        mix_sfx(narration, items, audio)
+        print(f"sound effects: {len(items)}")
     final = os.path.join(out, "final.mp4")
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", silent, "-i", narration, "-vf", vf,
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", silent, "-i", audio, "-vf", vf,
                     "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p",
-                    "-c:a", "aac", "-b:a", "160k", "-shortest", final], check=True)
+                    "-c:a", "aac", "-b:a", "192k", "-shortest", final], check=True)
     print(f"done: {final}")
 
 

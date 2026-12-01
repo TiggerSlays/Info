@@ -42,9 +42,23 @@ def reset_scene(sky=(0.42, 0.64, 0.98), sky_strength=0.75, sun_energy=2.6, sun_a
     world = bpy.data.worlds.new("World")
     s.world = world
     world.use_nodes = True
-    bg = world.node_tree.nodes["Background"]
-    bg.inputs[0].default_value = (*sky, 1)
+    nt = world.node_tree
+    bg = nt.nodes["Background"]
     bg.inputs[1].default_value = sky_strength
+    # vertical gradient: pale near the horizon, deeper colour overhead
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    rng_ = nt.nodes.new("ShaderNodeMapRange")
+    rng_.inputs["From Min"].default_value, rng_.inputs["From Max"].default_value = -0.05, 0.6
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].color = (*[min(1.0, c * 1.35 + 0.12) for c in sky], 1)
+    ramp.color_ramp.elements[1].color = (*[c * 0.8 for c in sky], 1)
+    nt.links.new(tc.outputs["Generated"], sep.inputs[0])
+    nt.links.new(sep.outputs["Z"], rng_.inputs["Value"])
+    nt.links.new(rng_.outputs["Result"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], bg.inputs[0])
+    s.eevee.use_bloom = True
+    s.eevee.bloom_intensity = 0.03
     sun = bpy.data.lights.new("Sun", "SUN")
     sun.energy = sun_energy
     sun.angle = math.radians(8)
@@ -198,11 +212,19 @@ class Person:
             for side in (-1, 1):
                 cyl(0.025, 0.08, (side * 0.18, 0, 0.06), (0.6, 0.6, 0.6), self.head, rot=(0, math.pi / 2, 0))
         else:
-            ball(0.175, (0, 0.02, 0.17), hair, self.head, scale=(1.02, 1.0, 0.75))
+            ball(0.178, (0, 0.025, 0.185), hair, self.head, scale=(1.03, 1.02, 0.82))
+        self.eyes, self.brows = [], []
+        face_skin = skin if not frank else (0.45, 0.7, 0.4)
         for side in (-1, 1):
-            ball(0.028, (side * 0.06, -0.155, 0.15), (0.05, 0.05, 0.05), self.head, rough=0.2)
-            box((0.07, 0.02, 0.018), (side * 0.065, -0.16, 0.215), (0.2, 0.12, 0.06), self.head, bevel=0.005)
-        box((0.07, 0.02, 0.012), (0, -0.165, 0.05), (0.55, 0.3, 0.28), self.head, bevel=0.004)  # flat mouth
+            ball(0.042, (side * 0.062, -0.135, 0.15), (0.98, 0.98, 0.98), self.head, rough=0.3)
+            eye = ball(0.024, (side * 0.062, -0.172, 0.148), (0.04, 0.04, 0.05), self.head, rough=0.15)
+            ball(0.007, (side * 0.062 + 0.008, -0.193, 0.158), (1, 1, 1), eye, rough=0.1)  # catchlight
+            self.eyes.append(eye)
+            brow = box((0.075, 0.025, 0.02), (side * 0.065, -0.162, 0.215), (0.2, 0.12, 0.06), self.head, bevel=0.006)
+            self.brows.append(brow)
+            ball(0.045, (side * 0.172, -0.0, 0.12), face_skin, self.head, scale=(0.5, 1, 1.2))  # ear
+        ball(0.03, (0, -0.178, 0.105), tuple(c * 0.94 for c in face_skin), self.head, scale=(0.9, 1, 1.1))  # nose
+        self.mouth = box((0.075, 0.02, 0.014), (0, -0.162, 0.045), (0.5, 0.25, 0.25), self.head, bevel=0.005)
         del hd
         self.joints = {}
         for side, tag in ((-1, "R"), (1, "L")):
@@ -220,6 +242,32 @@ class Person:
             self.joints.update({f"shoulder{tag}": sh, f"elbow{tag}": el, f"hand{tag}": hand,
                                 f"hip{tag}": hip, f"knee{tag}": kn})
         self.joints.update({"torso": self.torso, "head": self.head, "pelvis": self.pelvis})
+
+    def blink(self, frame):
+        for e in self.eyes:
+            key(e, frame - 2, scale=(1, 1, 1))
+            key(e, frame, scale=(1, 1, 0.1))
+            key(e, frame + 3, scale=(1, 1, 1))
+
+    def auto_blink(self, n, every=(45, 80)):
+        f = rng.randint(10, 30)
+        while f < n - 4:
+            self.blink(f)
+            f += rng.randint(*every)
+
+    def brows_up(self, frame, amount=0.03, tilt=0.0):
+        """Raise eyebrows (surprise/confusion). amount=0 returns them to rest."""
+        for side, b in zip((-1, 1), self.brows):
+            key(b, frame, loc=(side * 0.065, -0.162, 0.215 + amount), rot=(0, side * tilt, 0))
+
+    def talk(self, f0, f1, rate=4):
+        """Flap the mouth open/closed between f0 and f1."""
+        f, open_ = f0, True
+        while f <= f1:
+            key(self.mouth, f, scale=(0.8, 1, 4.5) if open_ else (1, 1, 1))
+            open_ = not open_
+            f += rate
+        key(self.mouth, f1 + 1, scale=(1, 1, 1))
 
     def hand(self, side="R"):
         return self.joints["hand" + side]
@@ -336,6 +384,9 @@ def camera(target, offset=(0, -6, 1.6), lens=30, look_offset=(0, 0, 0)):
     bpy.context.scene.collection.objects.link(cam)
     tgt = empty("CamTarget", Vector(target) + Vector(look_offset))
     cam.location = Vector(target) + Vector(offset)
+    cam_data.dof.use_dof = True
+    cam_data.dof.focus_object = tgt
+    cam_data.dof.aperture_fstop = 2.2 if lens >= 40 else 4.0
     c = cam.constraints.new("TRACK_TO")
     c.target = tgt
     c.track_axis = "TRACK_NEGATIVE_Z"
@@ -363,8 +414,30 @@ def shake(cam, f0, f1, strength=0.04):
 GRASS = (0.42, 0.68, 0.32)
 
 
-def ground(color=GRASS, size=200):
-    return box((size, size, 0.2), (0, 0, -0.1), color, bevel=0)
+def noise_mat(c1, c2, scale=0.6, rough=0.85):
+    m = bpy.data.materials.new("noise")
+    m.use_nodes = True
+    nt = m.node_tree
+    p = nt.nodes["Principled BSDF"]
+    p.inputs["Roughness"].default_value = rough
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = scale
+    nz.inputs["Detail"].default_value = 4
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[1].position = 0.35, 0.7
+    ramp.color_ramp.elements[0].color, ramp.color_ramp.elements[1].color = (*c1, 1), (*c2, 1)
+    nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+    nt.links.new(nz.outputs["Fac"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], p.inputs["Base Color"])
+    return m
+
+
+def ground(color=GRASS, size=200, textured=True):
+    g = box((size, size, 0.2), (0, 0, -0.1), color, bevel=0)
+    if textured:
+        g.data.materials[0] = noise_mat(color, tuple(c * 0.82 for c in color), scale=0.35)
+    return g
 
 
 def tree(loc, s=1.0):

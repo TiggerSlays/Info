@@ -6,6 +6,17 @@ for line N inside Blender; n is the shot length in frames (from the narration).
 
 TITLE = "If your microwave starts filing your taxes... do this"
 
+# per shot: (sound description, when in the shot 0-1, seconds, volume)
+SFX = {
+    1: [("microwave beep beep", 0.02, 1.0, 0.5), ("flurry of paper sheets flapping and rustling", 0.15, 2.0, 0.45)],
+    2: [("heavy couch scraping on dirt, shovel digging", 0.05, 2.5, 0.4)],
+    3: [("short awkward silence room tone, single cricket chirp", 0.3, 1.0, 0.35)],
+    4: [("quick cartoon whoosh of an object thrown upward", 0.42, 1.0, 0.6), ("tiny distant squeaky rubber duck squeak", 0.9, 0.8, 0.5)],
+    5: [("loud goose honk", 0.15, 1.0, 0.55), ("webbed feet slapping on pavement, waddling", 0.0, 2.0, 0.35)],
+    6: [("trombone slide going up, comedic", 0.15, 1.5, 0.45), ("falling whistle descending, cartoon", 0.55, 1.5, 0.45)],
+    7: [("metal filing cabinet drawer sliding shut with a clunk", 0.62, 1.2, 0.55)],
+}
+
 LINES = [
     "If your microwave starts filing your taxes,",
     "most people will panic and bury their couch in the backyard.",
@@ -33,6 +44,9 @@ def shot_1(n):
     guy.pose(1, "stand")
     guy.pose(int(n * 0.35), {"head": (0, 0, 35), "shoulderR": (0, 6, 0), "shoulderL": (0, -6, 0)})
     guy.pose(n, "shrug")
+    guy.brows_up(1, 0)
+    guy.brows_up(int(n * 0.3), 0.035, tilt=0.25)
+    guy.auto_blink(n)
     cam, _ = camera((-0.4, 0.05, 1.2), offset=(0.45, -3.6, 0.35), lens=28)
     push_in(cam, 1, n, 0.12)
     del mw
@@ -56,6 +70,7 @@ def shot_2(n):
         guy.pose(f, "push" if alt else "push_b")
         alt = not alt
         f += 7
+    guy.auto_blink(n)
     camera((-0.3, 0.6, 0.6), offset=(-1.2, -6.5, 1.4), lens=26)
 
 
@@ -68,6 +83,10 @@ def shot_3(n):
     guy.pose(int(n * 0.35), {"head": (2, 0, -7)})
     guy.pose(int(n * 0.6), {"head": (2, 0, 7)})
     guy.pose(n, {"head": (0, 0, 0)})
+    guy.talk(int(n * 0.12), int(n * 0.8))
+    guy.brows_up(1, 0)
+    guy.brows_up(int(n * 0.5), -0.012, tilt=-0.18)
+    guy.blink(int(n * 0.9))
     cam, _ = camera((0, 0, 1.68), offset=(0, -1.55, 0.02), lens=45)
     push_in(cam, 1, n, 0.1)
 
@@ -116,6 +135,7 @@ def shot_5(n):
         rider.pose(f, "ride_b" if alt else "ride")
         alt = not alt
         f += 9
+    rider.auto_blink(n)
     camera((-0.5, 4, 2.6), offset=(0.3, -9.5, 0.1), lens=24)
 
 
@@ -158,5 +178,6 @@ def shot_7(n):
     guy.pose(int(n * 0.5), "nod")
     guy.pose(int(n * 0.7), "stand")
     guy.pose(n, "nod")
+    guy.auto_blink(n)
     cam, _ = camera((0.35, 0.2, 1.15), offset=(-0.1, -4.3, 0.3), lens=28)
     push_in(cam, 1, n, 0.1)
