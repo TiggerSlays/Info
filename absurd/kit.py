@@ -1,0 +1,563 @@
+"""Blender-side 3D kit for absurd-advice shorts. Runs inside Blender (bpy).
+
+Everything is built from primitives in a clean, flat-color style:
+  - a reusable character rig (pivot joints, keyframed poses)
+  - sets: kitchen, backyard, street, rooftop
+  - props: microwave with eyes, sofa, rubber duck, goose, trombone, papers, ...
+  - cameras that frame the action in 9:16
+
+Episodes call these helpers to stage each shot (see episodes/*.py).
+"""
+from __future__ import annotations
+
+import math
+import random
+
+import bpy
+from mathutils import Vector
+
+FPS = 30
+rng = random.Random(3)
+
+
+# ---------------------------------------------------------------- basics
+def reset_scene(sky=(0.42, 0.64, 0.98), sky_strength=0.75, sun_energy=2.6, sun_angle=(50, 0, 35)):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    _mats.clear()
+    s = bpy.context.scene
+    s.render.engine = "BLENDER_EEVEE"
+    s.render.fps = FPS
+    s.eevee.taa_render_samples = 24
+    s.eevee.use_gtao = True
+    s.eevee.gtao_distance = 1.5
+    s.eevee.use_soft_shadows = True
+    s.eevee.shadow_cube_size = "1024"
+    s.eevee.shadow_cascade_size = "2048"
+    s.view_settings.view_transform = "Standard"
+    s.view_settings.exposure = -0.35
+    try:
+        s.view_settings.look = "Medium High Contrast"
+    except TypeError:
+        pass
+    world = bpy.data.worlds.new("World")
+    s.world = world
+    world.use_nodes = True
+    bg = world.node_tree.nodes["Background"]
+    bg.inputs[0].default_value = (*sky, 1)
+    bg.inputs[1].default_value = sky_strength
+    sun = bpy.data.lights.new("Sun", "SUN")
+    sun.energy = sun_energy
+    sun.angle = math.radians(8)
+    sun_obj = bpy.data.objects.new("Sun", sun)
+    sun_obj.rotation_euler = [math.radians(a) for a in sun_angle]
+    s.collection.objects.link(sun_obj)
+    return s
+
+
+_mats: dict = {}
+
+
+def mat(rgb, rough=0.65, emit=0.0, metal=0.0):
+    key = (tuple(round(c, 3) for c in rgb), rough, emit, metal)
+    if key in _mats:
+        return _mats[key]
+    m = bpy.data.materials.new(f"m{len(_mats)}")
+    m.use_nodes = True
+    p = m.node_tree.nodes["Principled BSDF"]
+    p.inputs["Base Color"].default_value = (*rgb, 1)
+    p.inputs["Roughness"].default_value = rough
+    p.inputs["Metallic"].default_value = metal
+    if emit:
+        p.inputs["Emission Color"].default_value = (*rgb, 1)
+        p.inputs["Emission Strength"].default_value = emit
+    _mats[key] = m
+    return m
+
+
+def _finish(obj, color, parent=None, smooth=False, bevel=0.0, rough=0.65, metal=0.0, emit=0.0):
+    obj.data.materials.append(mat(color, rough, emit, metal))
+    if smooth:
+        for poly in obj.data.polygons:
+            poly.use_smooth = True
+    if bevel:
+        mod = obj.modifiers.new("bevel", "BEVEL")
+        mod.width = bevel
+        mod.segments = 3
+    if parent is not None:
+        obj.parent = parent
+    return obj
+
+
+def box(size, loc, color, parent=None, rot=(0, 0, 0), bevel=0.02, **kw):
+    bpy.ops.mesh.primitive_cube_add(size=1)
+    o = bpy.context.active_object
+    o.scale = size
+    bpy.ops.object.transform_apply(scale=True)
+    o.location, o.rotation_euler = loc, rot
+    return _finish(o, color, parent, bevel=bevel, **kw)
+
+
+def ball(r, loc, color, parent=None, scale=(1, 1, 1), seg=24, **kw):
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r, segments=seg, ring_count=seg // 2)
+    o = bpy.context.active_object
+    o.scale = scale
+    bpy.ops.object.transform_apply(scale=True)
+    o.location = loc
+    return _finish(o, color, parent, smooth=True, **kw)
+
+
+def cyl(r, depth, loc, color, parent=None, rot=(0, 0, 0), verts=24, **kw):
+    bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=depth, vertices=verts)
+    o = bpy.context.active_object
+    o.location, o.rotation_euler = loc, rot
+    return _finish(o, color, parent, smooth=True, **kw)
+
+
+def cone(r1, r2, depth, loc, color, parent=None, rot=(0, 0, 0), **kw):
+    bpy.ops.mesh.primitive_cone_add(radius1=r1, radius2=r2, depth=depth, vertices=24)
+    o = bpy.context.active_object
+    o.location, o.rotation_euler = loc, rot
+    return _finish(o, color, parent, smooth=True, **kw)
+
+
+def torus(R, r, loc, color, parent=None, rot=(0, 0, 0), **kw):
+    bpy.ops.mesh.primitive_torus_add(major_radius=R, minor_radius=r, major_segments=32, minor_segments=12)
+    o = bpy.context.active_object
+    o.location, o.rotation_euler = loc, rot
+    return _finish(o, color, parent, smooth=True, **kw)
+
+
+def empty(name, loc=(0, 0, 0), parent=None):
+    o = bpy.data.objects.new(name, None)
+    bpy.context.scene.collection.objects.link(o)
+    o.parent = parent
+    o.location = loc
+    return o
+
+
+def text(body, loc, color, size=0.5, parent=None, rot=(math.pi / 2, 0, 0), extrude=0.03):
+    bpy.ops.object.text_add(location=loc, rotation=rot)
+    o = bpy.context.active_object
+    o.data.body = body
+    o.data.size = size
+    o.data.extrude = extrude
+    o.data.align_x = "CENTER"
+    o.data.align_y = "CENTER"
+    try:
+        o.data.font = bpy.data.fonts.load("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
+    except RuntimeError:
+        pass
+    o.data.materials.append(mat(color))
+    o.parent = parent
+    return o
+
+
+def key(obj, frame, loc=None, rot=None, scale=None):
+    if loc is not None:
+        obj.location = loc
+        obj.keyframe_insert("location", frame=frame)
+    if rot is not None:
+        obj.rotation_euler = rot
+        obj.keyframe_insert("rotation_euler", frame=frame)
+    if scale is not None:
+        obj.scale = scale if hasattr(scale, "__len__") else (scale, scale, scale)
+        obj.keyframe_insert("scale", frame=frame)
+
+
+def googly_eyes(parent, at, spacing=0.09, r=0.05, forward=(0, -1, 0)):
+    """Two cartoon eyes looking out along `forward` (default: toward the camera, -Y)."""
+    fx, fy, fz = forward
+    for side in (-1, 1):
+        x = at[0] + side * spacing
+        ball(r, (x, at[1], at[2]), (1, 1, 1), parent, rough=0.3)
+        ball(r * 0.45, (x + fx * r * 0.7, at[1] + fy * r * 0.7, at[2] + fz * r * 0.7 - r * 0.15),
+             (0.02, 0.02, 0.02), parent, rough=0.2)
+
+
+# ---------------------------------------------------------------- character
+SKIN = (0.93, 0.74, 0.6)
+
+
+class Person:
+    """A simple rig: root > pelvis > torso > head, with shoulder/elbow/hip/knee pivots.
+    Faces -Y. Joint rotations are in radians; arm/leg forward swing = negative X."""
+
+    def __init__(self, name="guy", shirt=(0.25, 0.45, 0.75), pants=(0.18, 0.2, 0.28),
+                 skin=SKIN, hair=(0.25, 0.15, 0.08), loc=(0, 0, 0), frank=False, scale=1.0):
+        self.root = empty(name, loc)
+        self.root.scale = (scale, scale, scale)
+        self.pelvis = empty(name + "_pelvis", (0, 0, 0.95), self.root)
+        self.torso = empty(name + "_torso", (0, 0, 0.0), self.pelvis)
+        box((0.46, 0.26, 0.62), (0, 0, 0.31), shirt, self.torso, bevel=0.08)
+        box((0.44, 0.25, 0.14), (0, 0, -0.02), pants, self.torso, bevel=0.05)
+        self.head = empty(name + "_head", (0, 0, 0.72), self.torso)
+        cyl(0.07, 0.12, (0, 0, -0.06), skin, self.head)
+        hd = ball(0.17, (0, 0, 0.12), skin if not frank else (0.45, 0.7, 0.4), self.head, scale=(1, 0.95, 1.08))
+        if frank:
+            box((0.32, 0.3, 0.1), (0, 0, 0.28), (0.08, 0.08, 0.08), self.head, bevel=0.01)
+            for side in (-1, 1):
+                cyl(0.025, 0.08, (side * 0.18, 0, 0.06), (0.6, 0.6, 0.6), self.head, rot=(0, math.pi / 2, 0))
+        else:
+            ball(0.175, (0, 0.02, 0.17), hair, self.head, scale=(1.02, 1.0, 0.75))
+        for side in (-1, 1):
+            ball(0.028, (side * 0.06, -0.155, 0.15), (0.05, 0.05, 0.05), self.head, rough=0.2)
+            box((0.07, 0.02, 0.018), (side * 0.065, -0.16, 0.215), (0.2, 0.12, 0.06), self.head, bevel=0.005)
+        box((0.07, 0.02, 0.012), (0, -0.165, 0.05), (0.55, 0.3, 0.28), self.head, bevel=0.004)  # flat mouth
+        del hd
+        self.joints = {}
+        for side, tag in ((-1, "R"), (1, "L")):
+            sh = empty(f"{name}_shoulder{tag}", (side * 0.29, 0, 0.56), self.torso)
+            cyl(0.065, 0.34, (0, 0, -0.17), shirt, sh)
+            el = empty(f"{name}_elbow{tag}", (0, 0, -0.34), sh)
+            cyl(0.055, 0.3, (0, 0, -0.15), skin, el)
+            hand = empty(f"{name}_hand{tag}", (0, 0, -0.33), el)
+            ball(0.065, (0, 0, 0), skin, hand)
+            hip = empty(f"{name}_hip{tag}", (side * 0.11, 0, 0.0), self.pelvis)
+            cyl(0.085, 0.46, (0, 0, -0.23), pants, hip)
+            kn = empty(f"{name}_knee{tag}", (0, 0, -0.46), hip)
+            cyl(0.075, 0.44, (0, 0, -0.22), pants, kn)
+            box((0.13, 0.26, 0.09), (0, -0.06, -0.47), (0.12, 0.1, 0.1), kn, bevel=0.03)
+            self.joints.update({f"shoulder{tag}": sh, f"elbow{tag}": el, f"hand{tag}": hand,
+                                f"hip{tag}": hip, f"knee{tag}": kn})
+        self.joints.update({"torso": self.torso, "head": self.head, "pelvis": self.pelvis})
+
+    def hand(self, side="R"):
+        return self.joints["hand" + side]
+
+    def pose(self, frame, name_or_dict, root_loc=None, root_rot=None, pelvis_z=None):
+        p = POSES[name_or_dict] if isinstance(name_or_dict, str) else name_or_dict
+        for j, obj in self.joints.items():
+            if j.startswith("hand"):
+                continue
+            r = p.get(j, (0, 0, 0))
+            key(obj, frame, rot=[math.radians(a) for a in r])
+        if root_loc is not None or root_rot is not None:
+            key(self.root, frame, loc=root_loc, rot=None if root_rot is None else [math.radians(a) for a in root_rot])
+        z = pelvis_z if pelvis_z is not None else p.get("_pelvis_z", 0.95)
+        key(self.pelvis, frame, loc=(0, 0, z))
+
+
+# poses: joint -> (rx, ry, rz) degrees. Forward swing of arms/legs is negative X.
+POSES = {
+    "stand": {"shoulderR": (0, 4, 0), "shoulderL": (0, -4, 0), "elbowR": (-8, 0, 0), "elbowL": (-8, 0, 0)},
+    "stand_b": {"shoulderR": (0, 6, 0), "shoulderL": (0, -6, 0), "elbowR": (-12, 0, 0), "elbowL": (-12, 0, 0),
+                "head": (4, 0, 3), "torso": (2, 0, 0)},
+    "walk_a": {"shoulderR": (-30, 4, 0), "shoulderL": (30, -4, 0), "elbowR": (-20, 0, 0), "elbowL": (-10, 0, 0),
+               "hipR": (25, 0, 0), "hipL": (-28, 0, 0), "kneeR": (25, 0, 0), "kneeL": (5, 0, 0)},
+    "walk_b": {"shoulderR": (30, 4, 0), "shoulderL": (-30, -4, 0), "elbowR": (-10, 0, 0), "elbowL": (-20, 0, 0),
+               "hipR": (-28, 0, 0), "hipL": (25, 0, 0), "kneeR": (5, 0, 0), "kneeL": (25, 0, 0)},
+    "arms_up": {"shoulderR": (-175, 10, 0), "shoulderL": (-175, -10, 0), "elbowR": (-10, 0, 0), "elbowL": (-10, 0, 0),
+                "head": (-15, 0, 0)},
+    "throw_back": {"shoulderR": (-150, 0, 20), "elbowR": (-60, 0, 0), "shoulderL": (-40, -10, 0),
+                   "torso": (8, 0, -25), "hipR": (15, 0, 0), "hipL": (-15, 0, 0), "head": (-10, 0, 0)},
+    "throw_fwd": {"shoulderR": (-120, 0, -10), "elbowR": (-5, 0, 0), "shoulderL": (20, -10, 0),
+                  "torso": (-12, 0, 15), "hipR": (-10, 0, 0), "hipL": (20, 0, 0), "head": (-20, 0, 0)},
+    "push": {"shoulderR": (-80, 0, 0), "shoulderL": (-80, 0, 0), "elbowR": (-25, 0, 0), "elbowL": (-25, 0, 0),
+             "torso": (-25, 0, 0), "hipR": (-35, 0, 0), "hipL": (30, 0, 0), "kneeR": (40, 0, 0), "kneeL": (10, 0, 0),
+             "_pelvis_z": 0.85},
+    "push_b": {"shoulderR": (-85, 0, 0), "shoulderL": (-85, 0, 0), "elbowR": (-10, 0, 0), "elbowL": (-10, 0, 0),
+               "torso": (-30, 0, 0), "hipR": (-20, 0, 0), "hipL": (40, 0, 0), "kneeR": (25, 0, 0), "kneeL": (15, 0, 0),
+               "_pelvis_z": 0.82},
+    "ride": {"hipR": (-80, 0, -25), "hipL": (-80, 0, 25), "kneeR": (70, 0, 0), "kneeL": (70, 0, 0),
+             "shoulderR": (-45, 0, 0), "shoulderL": (-45, 0, 0), "elbowR": (-40, 0, 0), "elbowL": (-40, 0, 0),
+             "_pelvis_z": 0.0},
+    "ride_b": {"hipR": (-80, 0, -25), "hipL": (-80, 0, 25), "kneeR": (70, 0, 0), "kneeL": (70, 0, 0),
+               "shoulderR": (-150, 20, 0), "shoulderL": (-45, 0, 0), "elbowR": (-10, 0, 0), "elbowL": (-40, 0, 0),
+               "torso": (-5, 0, 0), "_pelvis_z": 0.0},
+    "crouch": {"hipR": (-70, 0, 0), "hipL": (-70, 0, 0), "kneeR": (110, 0, 0), "kneeL": (110, 0, 0),
+               "torso": (-20, 0, 0), "shoulderR": (30, 0, 0), "shoulderL": (30, 0, 0), "_pelvis_z": 0.62},
+    "tuck": {"hipR": (-120, 0, 0), "hipL": (-120, 0, 0), "kneeR": (130, 0, 0), "kneeL": (130, 0, 0),
+             "torso": (-30, 0, 0), "shoulderR": (-60, 0, 0), "shoulderL": (-60, 0, 0), "elbowL": (-90, 0, 0),
+             "_pelvis_z": 0.7},
+    "hold_horn": {"shoulderR": (-60, 0, -20), "elbowR": (-70, 0, 0), "shoulderL": (-40, 0, 25), "elbowL": (-80, 0, 0)},
+    "shrug": {"shoulderR": (-20, 35, 0), "shoulderL": (-20, -35, 0), "elbowR": (-90, 0, 30), "elbowL": (-90, 0, -30),
+              "head": (0, 10, 0)},
+    "point": {"shoulderR": (-90, 0, 0), "elbowR": (0, 0, 0), "head": (-5, 0, 10)},
+    "nod": {"head": (15, 0, 0), "shoulderR": (0, 4, 0), "shoulderL": (0, -4, 0)},
+}
+
+
+def blink_idle(person, f0, f1, base="stand"):
+    """Stand still with tiny breathing/sway between f0 and f1 (deadpan)."""
+    f = f0
+    alt = False
+    while f <= f1:
+        person.pose(f, base if not alt else "stand_b")
+        alt = not alt
+        f += 18
+
+
+def walk(person, f0, f1, start, end, step_frames=8):
+    f = f0
+    alt = False
+    while f <= f1:
+        t = (f - f0) / max(1, (f1 - f0))
+        loc = [start[i] + (end[i] - start[i]) * t for i in range(3)]
+        person.pose(f, "walk_a" if alt else "walk_b", root_loc=loc)
+        alt = not alt
+        f += step_frames
+
+
+def world_pos(obj, frame):
+    bpy.context.scene.frame_set(frame)
+    return obj.matrix_world.translation.copy()
+
+
+def fly(obj, f0, f1, p0, p1, arc=1.0, spin=(0, 0, 720), shrink=None):
+    """Move obj along a parabolic arc from p0 to p1, spinning, optionally shrinking."""
+    n = 8
+    for i in range(n + 1):
+        t = i / n
+        p = Vector(p0).lerp(Vector(p1), t)
+        p.z += arc * 4 * t * (1 - t)
+        rot = [math.radians(s * t) for s in spin]
+        sc = None if shrink is None else (1 - t) + shrink * t
+        key(obj, int(f0 + (f1 - f0) * t), loc=p, rot=rot, scale=sc)
+
+
+def hide_until(obj, frame, show=True):
+    """Visibility switch at a frame (hide before if show=True, hide after if show=False)."""
+    for f, hidden in ((frame - 1, show), (frame, not show)):
+        obj.hide_render = hidden
+        obj.keyframe_insert("hide_render", frame=f)
+        obj.hide_viewport = hidden
+        obj.keyframe_insert("hide_viewport", frame=f)
+    for ch in obj.children_recursive:
+        for f, hidden in ((frame - 1, show), (frame, not show)):
+            ch.hide_render = hidden
+            ch.keyframe_insert("hide_render", frame=f)
+
+
+# ---------------------------------------------------------------- camera
+def camera(target, offset=(0, -6, 1.6), lens=30, look_offset=(0, 0, 0)):
+    cam_data = bpy.data.cameras.new("Cam")
+    cam_data.lens = lens
+    cam = bpy.data.objects.new("Cam", cam_data)
+    bpy.context.scene.collection.objects.link(cam)
+    tgt = empty("CamTarget", Vector(target) + Vector(look_offset))
+    cam.location = Vector(target) + Vector(offset)
+    c = cam.constraints.new("TRACK_TO")
+    c.target = tgt
+    c.track_axis = "TRACK_NEGATIVE_Z"
+    c.up_axis = "UP_Y"
+    bpy.context.scene.camera = cam
+    return cam, tgt
+
+
+def push_in(cam, f0, f1, amount=0.15):
+    p0 = cam.location.copy()
+    tgt = cam.constraints[0].target.location
+    p1 = p0.lerp(tgt, amount)
+    key(cam, f0, loc=p0)
+    key(cam, f1, loc=p1)
+
+
+def shake(cam, f0, f1, strength=0.04):
+    base = cam.location.copy()
+    for f in range(f0, f1 + 1, 2):
+        key(cam, f, loc=base + Vector((rng.uniform(-1, 1), 0, rng.uniform(-1, 1))) * strength)
+    key(cam, f1 + 2, loc=base)
+
+
+# ---------------------------------------------------------------- sets
+GRASS = (0.42, 0.68, 0.32)
+
+
+def ground(color=GRASS, size=200):
+    return box((size, size, 0.2), (0, 0, -0.1), color, bevel=0)
+
+
+def tree(loc, s=1.0):
+    cyl(0.12 * s, 1.6 * s, (loc[0], loc[1], 0.8 * s), (0.45, 0.3, 0.18))
+    ball(0.9 * s, (loc[0], loc[1], 2.1 * s), (0.3, 0.6, 0.28), scale=(1, 1, 0.9), seg=12)
+
+
+def house(loc, w=5, d=5, h=3, wall=(0.72, 0.4, 0.32), roof=(0.45, 0.45, 0.5), rot_z=0):
+    root = empty("house", loc)
+    root.rotation_euler = (0, 0, rot_z)
+    box((w, d, h), (0, 0, h / 2), wall, root, bevel=0.03)
+    bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=max(w, d) * 0.75, depth=1.6)
+    r = bpy.context.active_object
+    r.location = (0, 0, h + 0.8)
+    r.rotation_euler = (0, 0, math.pi / 4)
+    r.scale = (w / max(w, d), d / max(w, d), 1)
+    _finish(r, roof, root)
+    for x in (-w / 4, w / 4):
+        box((0.9, 0.08, 0.9), (x, -d / 2, h * 0.62), (0.75, 0.88, 0.95), root, bevel=0.01, rough=0.2)
+    box((0.9, 0.08, 1.7), (0, -d / 2, 0.85), (0.75, 0.15, 0.15), root, bevel=0.01)
+    return root
+
+
+def street_set(night=False):
+    ground()
+    box((200, 7, 0.06), (0, 4, 0.0), (0.33, 0.33, 0.36), bevel=0)        # road
+    for x in range(-60, 61, 6):
+        box((2.5, 0.2, 0.065), (x, 4, 0.005), (0.95, 0.85, 0.3), bevel=0)  # centre line
+    box((200, 1.8, 0.12), (0, 0, 0.03), (0.72, 0.72, 0.7), bevel=0)       # sidewalk
+    for i, x in enumerate(range(-30, 31, 9)):
+        house((x, 13, 0), wall=[(0.72, 0.4, 0.32), (0.85, 0.82, 0.7), (0.55, 0.65, 0.78)][i % 3])
+        tree((x + 4.2, 9.5, 0), 0.9)
+
+
+def backyard_set():
+    ground()
+    house((0, 9, 0), w=8, d=5, h=3.2, wall=(0.85, 0.82, 0.7))
+    for x in range(-9, 10, 2):
+        box((0.12, 0.12, 1.2), (x, 6, 0.6), (0.9, 0.9, 0.88))                 # fence posts
+    box((19, 0.06, 0.12), (0, 6, 1.0), (0.9, 0.9, 0.88))
+    box((19, 0.06, 0.12), (0, 6, 0.5), (0.9, 0.9, 0.88))
+    tree((-6, 3, 0), 1.1)
+    tree((7, 2.5, 0), 0.9)
+
+
+def kitchen_set():
+    ground((0.86, 0.8, 0.7), size=20)                                         # floor
+    box((14, 0.2, 5), (0, 3.5, 2.5), (0.94, 0.92, 0.86), bevel=0)            # back wall
+    box((0.2, 10, 5), (-5, -1, 2.5), (0.9, 0.88, 0.82), bevel=0)             # side wall
+    box((6, 0.9, 0.95), (0.5, 2.9, 0.475), (0.35, 0.55, 0.6), bevel=0.02)    # counter
+    box((6.1, 1.0, 0.06), (0.5, 2.85, 0.98), (0.92, 0.92, 0.9), bevel=0.01)  # countertop
+    box((1.1, 0.9, 2.1), (4.2, 2.9, 1.05), (0.92, 0.94, 0.96), bevel=0.04)   # fridge
+    box((1.8, 1.2, 0.08), (-1.5, 0.3, 0.9), (0.6, 0.42, 0.28), bevel=0.02)   # table top
+    for x in (-2.25, -0.75):
+        for y in (-0.15, 0.75):
+            box((0.07, 0.07, 0.86), (x, y, 0.43), (0.5, 0.35, 0.22))
+    lamp = bpy.data.lights.new("Ceiling", "POINT")
+    lamp.energy = 150
+    lo = bpy.data.objects.new("Ceiling", lamp)
+    lo.location = (0, 0, 4.3)
+    bpy.context.scene.collection.objects.link(lo)
+
+
+def rooftop_set():
+    ground((0.45, 0.6, 0.4), size=400)
+    top = 40.0
+    box((10, 10, top), (0, 3, top / 2), (0.7, 0.72, 0.76), bevel=0)          # our building
+    for z in range(2, int(top), 3):
+        box((10.05, 10.05, 0.9), (0, 3, z), (0.45, 0.6, 0.75), bevel=0, rough=0.2)  # window bands
+    box((10.2, 10.2, 0.4), (0, 3, top + 0.2), (0.6, 0.6, 0.62), bevel=0)     # roof edge
+    box((1.5, 1.5, 1.2), (2.5, 5, top + 0.8), (0.55, 0.55, 0.58))           # AC unit
+    for i in range(18):                                                       # skyline far below
+        x, y = rng.uniform(-60, 60), rng.uniform(20, 90)
+        h = rng.uniform(8, 30)
+        box((rng.uniform(5, 10), rng.uniform(5, 10), h), (x, y, h / 2),
+            rng.choice([(0.6, 0.65, 0.72), (0.75, 0.72, 0.68), (0.5, 0.55, 0.62)]), bevel=0)
+    return top
+
+
+# ---------------------------------------------------------------- props
+def microwave(loc, parent=None):
+    root = empty("microwave", loc, parent)
+    box((0.7, 0.45, 0.42), (0, 0, 0.21), (0.85, 0.85, 0.88), root, bevel=0.04)
+    box((0.42, 0.02, 0.3), (-0.08, -0.226, 0.21), (0.12, 0.14, 0.16), root, bevel=0.01, rough=0.15)
+    box((0.14, 0.02, 0.3), (0.24, -0.226, 0.21), (0.7, 0.7, 0.72), root, bevel=0.01)
+    googly_eyes(root, (-0.08, -0.25, 0.28), spacing=0.09, r=0.055)
+    return root
+
+
+def paper(loc, parent=None, rot=(0, 0, 0)):
+    o = box((0.3, 0.004, 0.4), loc, (0.98, 0.98, 0.96), parent, rot=rot, bevel=0)
+    box((0.15, 0.006, 0.012), (0, -0.001, 0.08), (0.4, 0.4, 0.45), o, bevel=0)
+    box((0.15, 0.006, 0.012), (0, -0.001, 0.04), (0.4, 0.4, 0.45), o, bevel=0)
+    return o
+
+
+def paper_stack(loc, eyes=True):
+    root = empty("stack", loc)
+    for i in range(14):
+        box((0.3, 0.42, 0.012), (rng.uniform(-0.01, 0.01), rng.uniform(-0.01, 0.01), i * 0.014),
+            (0.98, 0.98, 0.95), root, rot=(0, 0, rng.uniform(-0.05, 0.05)), bevel=0)
+    text("TAXES", (0, -0.215, 0.1), (0.8, 0.15, 0.15), size=0.07, parent=root)
+    if eyes:
+        googly_eyes(root, (0, -0.22, 0.3), spacing=0.07, r=0.05)
+    return root
+
+
+def sofa(loc, color=(0.6, 0.25, 0.3), rot_z=0):
+    root = empty("sofa", loc)
+    root.rotation_euler = (0, 0, rot_z)
+    box((2.2, 0.9, 0.45), (0, 0, 0.32), color, root, bevel=0.08)
+    box((2.2, 0.25, 0.6), (0, 0.33, 0.75), color, root, bevel=0.08)
+    for x in (-1.05, 1.05):
+        box((0.25, 0.9, 0.35), (x, 0, 0.65), color, root, bevel=0.08)
+    return root
+
+
+def rubber_duck(loc, parent=None, s=1.0):
+    root = empty("duck", loc, parent)
+    root.scale = (s, s, s)
+    ball(0.12, (0, 0, 0.1), (1, 0.85, 0.1), root, scale=(1.1, 1.3, 0.85))
+    ball(0.075, (0, -0.1, 0.24), (1, 0.85, 0.1), root)
+    cone(0.03, 0.0, 0.07, (0, -0.18, 0.23), (1, 0.5, 0.05), root, rot=(math.pi / 2, 0, 0))
+    for side in (-1, 1):
+        ball(0.012, (side * 0.035, -0.165, 0.27), (0.02, 0.02, 0.02), root)
+    return root
+
+
+def goose(loc, s=1.0, rot_z=0):
+    """A goose facing -Y. Returns (root, neck_pivot) so the head can bob."""
+    root = empty("goose", loc)
+    root.scale = (s, s, s)
+    root.rotation_euler = (0, 0, rot_z)
+    white, orange = (0.97, 0.97, 0.95), (1.0, 0.55, 0.1)
+    ball(0.35, (0, 0, 0.55), white, root, scale=(0.8, 1.3, 0.75))
+    cone(0.18, 0.02, 0.35, (0, 0.5, 0.62), white, root, rot=(math.radians(-70), 0, 0))  # tail
+    neck = empty("goose_neck", (0, -0.35, 0.7), root)
+    for i in range(5):
+        ball(0.09 - i * 0.004, (0, -0.04 * i, 0.09 * i), white, neck)
+    head = ball(0.11, (0, -0.22, 0.5), white, neck, scale=(0.9, 1.25, 0.9))
+    cone(0.05, 0.015, 0.16, (0, -0.4, 0.48), orange, neck, rot=(math.pi / 2, 0, 0))
+    for side in (-1, 1):
+        ball(0.018, (side * 0.07, -0.29, 0.54), (0.02, 0.02, 0.02), neck)
+        cyl(0.025, 0.3, (side * 0.12, 0.05, 0.15), orange, root)
+        box((0.12, 0.16, 0.02), (side * 0.12, -0.02, 0.01), orange, root, bevel=0.005)
+    del head
+    return root, neck
+
+
+def trombone(parent, loc=(0, 0, 0), rot=(0, 0, 0)):
+    root = empty("trombone", loc, parent)
+    root.rotation_euler = rot
+    brass = (0.95, 0.72, 0.2)
+    kw = dict(rough=0.25, metal=0.9)
+    cyl(0.018, 0.9, (0, -0.45, 0), brass, root, rot=(math.pi / 2, 0, 0), **kw)
+    cyl(0.018, 0.9, (0, -0.45, 0.12), brass, root, rot=(math.pi / 2, 0, 0), **kw)
+    torus(0.06, 0.018, (0, -0.9, 0.06), brass, root, rot=(0, math.pi / 2, 0), **kw)
+    cyl(0.018, 0.55, (0, 0.27, 0.06), brass, root, rot=(math.pi / 2, 0, 0), **kw)
+    cone(0.06, 0.16, 0.25, (0, -0.1, 0.25), brass, root, rot=(math.pi / 2, 0, 0), **kw)
+    return root
+
+
+def moon(loc, r=6):
+    m = ball(r, loc, (0.85, 0.85, 0.8), emit=0.6, seg=32)
+    for _ in range(9):
+        d = Vector((rng.uniform(-1, 1), -1, rng.uniform(-1, 1))).normalized() * r * 0.97
+        ball(r * rng.uniform(0.08, 0.18), Vector(loc) + d, (0.68, 0.68, 0.64), emit=0.4, seg=12)
+    return m
+
+
+def bank(loc):
+    root = empty("bank", loc)
+    box((8, 6, 4.5), (0, 0, 2.25), (0.92, 0.9, 0.82), root, bevel=0.03)
+    for x in range(-3, 4, 2):
+        cyl(0.3, 4, (x, -3.2, 2), (0.97, 0.96, 0.92), root)
+    bpy.ops.mesh.primitive_cone_add(vertices=3, radius1=5, depth=8.4)
+    r = bpy.context.active_object
+    r.location, r.rotation_euler = (0, -0.6, 5.2), (math.pi / 2, 0, 0)
+    r.scale = (1, 0.35, 1)
+    _finish(r, (0.92, 0.9, 0.82), root)
+    text("BANK", (0, -3.7, 4.95), (0.15, 0.2, 0.3), size=0.9, parent=root)
+    return root
+
+
+def filing_cabinet(loc):
+    root = empty("cabinet", loc)
+    box((0.7, 0.75, 1.4), (0, 0, 0.7), (0.55, 0.6, 0.62), root, bevel=0.02, metal=0.3)
+    for z in (0.35, 0.8):
+        box((0.62, 0.02, 0.38), (0, -0.38, z), (0.6, 0.65, 0.67), root, bevel=0.01)
+        box((0.18, 0.04, 0.04), (0, -0.4, z + 0.1), (0.85, 0.85, 0.85), root, bevel=0.005)
+    drawer = box((0.62, 0.8, 0.38), (0, -0.55, 1.2), (0.6, 0.65, 0.67), root, bevel=0.01)
+    return root, drawer
+
+
+def dirt_mound(loc, s=1.0):
+    return ball(1.2 * s, loc, (0.42, 0.28, 0.16), scale=(1.4, 1.0, 0.35), seg=16)
