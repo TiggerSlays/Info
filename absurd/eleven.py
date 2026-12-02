@@ -16,6 +16,7 @@ API = "https://api.elevenlabs.io"
 KEY = os.environ.get("ELEVENLABS_API_KEY", "proxy-injected")
 
 VOICES = {  # premade voices that suit a calm, deadpan narrator
+    "adam": "pNInz6obpgDQGcFmaJgB",    # best match for the viral 3D-story narrator (voiceprint test)
     "brian": "nPczCjzI2devNBz1zQrb",
     "eric": "cjVigY5qzO86Huf0OWal",
     "daniel": "onwK4e9ZLuTAKqWW03F9",
@@ -51,9 +52,9 @@ def speak(text: str, voice: str, wav_path: str, previous_text: str = "", next_te
     body = {"text": text, "model_id": model,
             "voice_settings": {"stability": stability, "similarity_boost": 0.8, "style": style,
                                "use_speaker_boost": True}}
-    if previous_text:
+    if previous_text and model != "eleven_v3":   # v3 doesn't take request context
         body["previous_text"] = previous_text
-    if next_text:
+    if next_text and model != "eleven_v3":
         body["next_text"] = next_text
     data = json.loads(_post(f"/v1/text-to-speech/{voice_id}/with-timestamps?output_format=mp3_44100_128", body))
     _mp3_to_wav(base64.b64decode(data["audio_base64"]), wav_path)
@@ -71,7 +72,8 @@ def speak(text: str, voice: str, wav_path: str, previous_text: str = "", next_te
         end = b
     if cur:
         words.append((cur, start, end))
-    return words
+    # drop v3 delivery tags such as [sighs] from the caption words
+    return [w for w in words if not (w[0].startswith("[") or w[0].endswith("]"))]
 
 
 def sound_effect(prompt: str, wav_path: str, seconds: float | None = None, influence: float = 0.45):

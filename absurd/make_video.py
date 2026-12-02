@@ -61,7 +61,7 @@ def join_audio(parts, gaps, out_wav):
 def word_times(lines, durations, starts, audio_path):
     """Timing for every displayed word. Uses Whisper word timestamps when they line up
     with the script; otherwise spreads words through the line by character length."""
-    words_by_line = [[w for w in re.findall(r"[\w'’-]+", ln)] for ln in lines]
+    words_by_line = [[w for w in re.findall(r"[\w'’-]+", re.sub(r"\[[^\]]*\]", "", ln))] for ln in lines]
     whisper_words = []
     try:
         from faster_whisper import WhisperModel
@@ -168,7 +168,8 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--hd", action="store_true", help="1080x1920 instead of 720x1280")
     ap.add_argument("--tts", choices=["eleven", "piper"], default="eleven")
-    ap.add_argument("--voice", default="", help="ElevenLabs voice name/id (default brian) or Piper .onnx path")
+    ap.add_argument("--voice", default="", help="ElevenLabs voice name/id (default adam) or Piper .onnx path")
+    ap.add_argument("--model", default="eleven_v3", help="ElevenLabs model (eleven_v3 supports [tags])")
     ap.add_argument("--no-sfx", action="store_true")
     ap.add_argument("--speed", type=float, default=1.0, help="narration length scale (>1 = slower)")
     ap.add_argument("--shots", default="", help="comma list of shots to (re)render; default all missing")
@@ -181,20 +182,20 @@ def main():
     os.makedirs(work, exist_ok=True)
     width, height = (1080, 1920) if args.hd else (720, 1280)
     title, lines, sfx = read_episode(ep_file)
-    voice = args.voice or ("brian" if args.tts == "eleven" else DEFAULT_VOICE)
+    voice = args.voice or ("adam" if args.tts == "eleven" else DEFAULT_VOICE)
     print(f"episode: {title} ({len(lines)} lines)")
 
     # 1. narration (cached per line: only changed lines are regenerated)
     parts, durs, line_words = [], [], []
     for i, ln in enumerate(lines, 1):
-        h = hashlib.sha1(f"{args.tts}|{ln}|{voice}|{args.speed}".encode()).hexdigest()[:8]
+        h = hashlib.sha1(f"{args.tts}|{ln}|{voice}|{args.model}|{args.speed}".encode()).hexdigest()[:8]
         p = os.path.join(work, f"line{i}_{h}.wav")
         wj = p.replace(".wav", ".words.json")
         if not os.path.exists(p):
             if args.tts == "eleven":
                 import eleven
                 ws = eleven.speak(ln, voice, p, previous_text=" ".join(lines[:i - 1])[-300:],
-                                  next_text=lines[i] if i < len(lines) else "")
+                                  next_text=lines[i] if i < len(lines) else "", model=args.model)
                 with open(wj, "w") as f:
                     json.dump(ws, f)
             else:

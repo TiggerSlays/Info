@@ -18,13 +18,13 @@ SFX = {
 }
 
 LINES = [
-    "If your microwave starts filing your taxes,",
-    "most people will panic and bury their couch in the backyard.",
-    "This is a mistake.",
-    "Instead, throw a rubber duck at the moon,",
-    "and ride a goose to the nearest bank.",
-    "Then do a backflip off a skyscraper while holding a trombone.",
-    "And just like that, your taxes are filing your microwave.",
+    "If your microwave starts filing your fucking taxes,",
+    "most people panic and bury their couch in the backyard.",
+    "[sighs] This is a fucking mistake.",
+    "Instead, you throw a rubber duck at the moon,",
+    "then ride a goose to the nearest goddamn bank.",
+    "Then backflip off a skyscraper holding a trombone. Genius.",
+    "And just like that, your taxes are filing your fucking microwave.",
 ]
 
 
