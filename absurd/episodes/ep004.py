@@ -38,7 +38,7 @@ COACH = dict(name="coach", shirt=(0.5, 0.5, 0.55), pants=(0.2, 0.2, 0.25))
 
 
 def _huss(words):
-    return [f for w, f in words if w.lower().startswith("huss")]
+    return [f for w, f, *_ in words if w.lower().startswith("huss")]
 
 
 def shot_1(n, words):

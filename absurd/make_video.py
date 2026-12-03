@@ -34,9 +34,18 @@ def read_episode(path):
     found = {}
     for node in tree.body:
         if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
-            if node.targets[0].id in ("LINES", "TITLE", "SFX"):
+            if node.targets[0].id in ("LINES", "TITLE", "SFX", "WORD_SFX"):
                 found[node.targets[0].id] = ast.literal_eval(node.value)
     return found.get("TITLE", ""), found["LINES"], found.get("SFX", {})
+
+
+def read_word_sfx(path):
+    """WORD_SFX = [(word_prefix, prompt, seconds, volume, at)] with at = "start" or "end" of the word."""
+    tree = ast.parse(open(path).read())
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id == "WORD_SFX":
+            return ast.literal_eval(node.value)
+    return []
 
 
 def tts(text, voice, out_wav, length_scale=1.0):
@@ -294,7 +303,8 @@ def main():
     for i in range(len(lines)):
         s0 = sum(frames[:i]) / FPS
         lw = line_words[i] or []
-        shot_words.append([(w, max(1, int(round((starts[i] + a - s0) * FPS)) + 1)) for w, a, b in lw])
+        shot_words.append([(w, max(1, int(round((starts[i] + a - s0) * FPS)) + 1),
+                            max(1, int(round((starts[i] + b - s0) * FPS)) + 1)) for w, a, b in lw])
     sw_path = os.path.join(work, "shot_words.json")
     with open(sw_path, "w") as f:
         json.dump(shot_words, f)
@@ -338,9 +348,26 @@ def main():
     vf = captions_filter(words, height, work, line_of if len(line_of) == len(words) else None)
 
     audio = narration
-    if sfx and not args.no_sfx:
+    word_sfx = read_word_sfx(ep_file)
+    if (sfx or word_sfx) and not args.no_sfx:
         import eleven
         items = []
+        for spec in word_sfx:      # a sound on matching spoken words: (prefix, prompt, secs, vol, at[, line[, nth]])
+            prefix, prompt, secs, vol, at = spec[:5]
+            only_line = spec[5] if len(spec) > 5 else None
+            nth = spec[6] if len(spec) > 6 else None
+            h = hashlib.sha1(f"{prompt}|{secs}".encode()).hexdigest()[:8]
+            wav = os.path.join(work, f"sfx_{h}.wav")
+            if not os.path.exists(wav):
+                eleven.sound_effect(prompt, wav, seconds=secs)
+            for li, lw in enumerate(line_words):
+                if only_line is not None and li + 1 != only_line:
+                    continue
+                hits = [(a, b) for w, a, b in (lw or []) if re.sub(r"[^a-z]", "", w.lower()).startswith(prefix)]
+                if nth is not None:
+                    hits = hits[nth:nth + 1]
+                for a, b in hits:
+                    items.append((wav, starts[li] + (b if at == "end" else a), vol))
         for shot_no, effects in sfx.items():
             si = int(shot_no) - 1
             shot_start = sum(frames[:si]) / FPS

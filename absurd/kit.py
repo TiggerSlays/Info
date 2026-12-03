@@ -1163,3 +1163,316 @@ def jump_rope(person, f0, f1, period=8):
         key(rope, f, rot=(k * 2 * math.pi, math.pi / 2, 0))
         f += 2
     return rope
+
+
+# ---------------------------------------------------------------- episode 5 (smoke detector) props
+def _glow_light(name, loc, color, energy=0.0, parent=None, radius=0.1):
+    ld = bpy.data.lights.new(name, "POINT")
+    ld.energy, ld.color = energy, color
+    ld.shadow_soft_size = radius
+    lo = bpy.data.objects.new(name, ld)
+    bpy.context.scene.collection.objects.link(lo)
+    lo.parent = parent
+    lo.location = loc
+    return lo
+
+
+def key_energy(light_obj, frame, energy):
+    light_obj.data.energy = energy
+    light_obj.data.keyframe_insert("energy", frame=frame)
+
+
+def smoke_detector(loc, s=1.0, ceiling=False, smug=True, battery_door=False):
+    """A smug smoke detector with googly eyes. Its face points along -Y (or straight down with ceiling=True).
+    Returns dict: root, led (bright LED, scale 0 = off), led_light, lids [L, R], mouth, body."""
+    root = empty("detector", loc)
+    root.scale = (s, s, s)
+    if ceiling:
+        root.rotation_euler = (math.radians(90), 0, 0)
+    white = (0.95, 0.95, 0.92)
+    body = cyl(0.3, 0.09, (0, 0, 0), white, root, rot=(math.pi / 2, 0, 0), rough=0.4)
+    cyl(0.22, 0.05, (0, -0.06, 0), (0.98, 0.98, 0.96), root, rot=(math.pi / 2, 0, 0), rough=0.35)
+    for r in (0.25, 0.14):
+        torus(r, 0.008, (0, -0.088, 0), (0.8, 0.8, 0.78), root, rot=(math.pi / 2, 0, 0))
+    if battery_door:
+        box((0.16, 0.02, 0.09), (0.0, -0.09, -0.2), (0.05, 0.05, 0.06), root, bevel=0.005)  # empty battery slot
+    eye_r, sp, ez = 0.058, 0.085, 0.045
+    lids = []
+    for side in (-1, 1):
+        x = side * sp
+        ball(eye_r, (x, -0.1, ez), (1, 1, 1), root, rough=0.3)
+        ball(eye_r * 0.45, (x + side * 0.008, -0.1 - eye_r * 0.8, ez - 0.008), (0.02, 0.02, 0.02), root, rough=0.2)
+        lid_pivot = empty(f"lid{side}", (x, -0.1, ez), root)
+        lid = ball(eye_r * 1.08, (0, 0, 0), (0.88, 0.88, 0.84), lid_pivot, rough=0.4, scale=(1, 1, 1))
+        # a half-sphere lid: squash it and push it up so it covers the top of the eye
+        lid.scale = (1, 1.02, 0.55)
+        lid.location = (0, -0.004, eye_r * 0.55)
+        lid_pivot.rotation_euler = (math.radians(-12), 0, math.radians(side * 10)) if smug else (0, 0, 0)
+        if not smug:
+            lid.location = (0, -0.004, eye_r * 1.25)
+        lids.append(lid)
+    mouth = box((0.11, 0.02, 0.018), (0.02, -0.1, -0.075), (0.25, 0.1, 0.1), root, rot=(0, math.radians(12), 0), bevel=0.006)
+    ball(0.024, (0.2, -0.08, -0.12), (0.35, 0.05, 0.05), root, rough=0.3)               # LED housing (off)
+    led = ball(0.03, (0.2, -0.085, -0.12), (1.0, 0.05, 0.03), root, emit=25, rough=0.3)
+    led.scale = (0.01, 0.01, 0.01)
+    led_light = _glow_light("led_light", (0.2, -0.25, -0.12), (1.0, 0.1, 0.05), 0.0, root)
+    return {"root": root, "led": led, "led_light": led_light, "lids": lids, "mouth": mouth, "body": body, "s": s}
+
+
+def chirp_flash(det, frame, light=40.0, hop=True):
+    """LED flash (and a tiny smug hop) exactly on `frame`."""
+    led, lo = det["led"], det["led_light"]
+    key(led, max(1, frame - 1), scale=0.01)
+    key(led, frame, scale=1.5)
+    key(led, frame + 3, scale=1.0)
+    key(led, frame + 7, scale=0.01)
+    key_energy(lo, max(1, frame - 1), 0.0)
+    key_energy(lo, frame, light * det["s"])
+    key_energy(lo, frame + 7, 0.0)
+    if hop:
+        m = det["mouth"]
+        key(m, max(1, frame - 1), scale=(1, 1, 1))
+        key(m, frame, scale=(0.6, 1, 3.0))
+        key(m, frame + 5, scale=(1, 1, 1))
+
+
+def wink(det, frame, side=1):
+    lid = det["lids"][0 if side < 0 else 1]
+    sc = tuple(lid.scale)
+    loc = tuple(lid.location)
+    key(lid, frame - 2, loc=loc, scale=sc)
+    key(lid, frame + 1, loc=(loc[0], loc[1], 0.0), scale=(sc[0], sc[1], 1.0))
+    key(lid, frame + 9, loc=(loc[0], loc[1], 0.0), scale=(sc[0], sc[1], 1.0))
+    key(lid, frame + 12, loc=loc, scale=sc)
+
+
+def happy_eyes(det):
+    """Close both eyes into content little arcs (bliss)."""
+    for lid in det["lids"]:
+        lid.location = (0, -0.004, 0.0)
+        lid.scale = (1, 1.02, 1.0)
+        lid.parent.rotation_euler = (0, 0, 0)
+    for side in (-1, 1):
+        torus(0.04, 0.008, (side * 0.085, -0.165, 0.035), (0.1, 0.1, 0.1), det["root"],
+              rot=(math.pi / 2, 0, 0))
+        box((0.1, 0.03, 0.05), (side * 0.085, -0.17, 0.012), (0.88, 0.88, 0.84), det["root"], bevel=0)  # hide lower arc
+    det["mouth"].scale = (1.3, 1, 2.5)
+
+
+def ceiling(z=2.75, color=(0.85, 0.84, 0.8), size=14):
+    return box((size, size, 0.1), (0, 0, z + 0.05), color, bevel=0)
+
+
+def chair(loc, rot_z=0.0, color=(0.55, 0.38, 0.24)):
+    root = empty("chair", loc)
+    root.rotation_euler = (0, 0, rot_z)
+    box((0.5, 0.5, 0.06), (0, 0, 0.47), color, root, bevel=0.01)
+    for x in (-0.21, 0.21):
+        for y in (-0.21, 0.21):
+            box((0.05, 0.05, 0.47), (x, y, 0.235), color, root, bevel=0.005)
+    box((0.5, 0.05, 0.5), (0, 0.23, 0.75), color, root, bevel=0.01)
+    return root
+
+
+def battery_9v(parent=None, loc=(0, 0, 0)):
+    root = empty("battery", loc, parent)
+    box((0.07, 0.04, 0.11), (0, 0, 0), (0.15, 0.15, 0.17), root, bevel=0.006)
+    box((0.072, 0.042, 0.04), (0, 0, -0.03), (0.95, 0.6, 0.1), root, bevel=0.004)
+    for x in (-0.017, 0.017):
+        cyl(0.01, 0.02, (x, 0, 0.064), (0.8, 0.8, 0.82), root, metal=0.8, rough=0.3)
+    return root
+
+
+def trash_can(loc, s=1.0):
+    """Metal trash can. Returns (root, lid)."""
+    root = empty("trash", loc)
+    root.scale = (s, s, s)
+    grey = (0.62, 0.64, 0.66)
+    cyl(0.32, 0.8, (0, 0, 0.4), grey, root, metal=0.6, rough=0.35, verts=32)
+    for z in (0.2, 0.45, 0.7):
+        torus(0.325, 0.012, (0, 0, z), (0.55, 0.57, 0.6), root, metal=0.6, rough=0.35)
+    lid = empty("trash_lid", (0, 0, 0.82), root)
+    cyl(0.35, 0.05, (0, 0, 0), grey, lid, metal=0.6, rough=0.3, verts=32)
+    ball(0.33, (0, 0, 0.02), grey, lid, scale=(1, 1, 0.18), metal=0.6, rough=0.3)
+    torus(0.06, 0.015, (0, 0, 0.1), (0.5, 0.5, 0.52), lid, rot=(math.pi / 2, 0, 0), metal=0.7)
+    return root, lid
+
+
+def shovel(parent=None, loc=(0, 0, 0), rot=(0, 0, 0)):
+    root = empty("shovel", loc, parent)
+    root.rotation_euler = rot
+    cyl(0.022, 1.2, (0, 0, 0), (0.6, 0.42, 0.24), root)
+    box((0.14, 0.03, 0.04), (0, 0, 0.62), (0.15, 0.15, 0.15), root, bevel=0.01)
+    box((0.24, 0.025, 0.3), (0, 0, -0.73), (0.55, 0.57, 0.6), root, bevel=0.02, metal=0.7, rough=0.35)
+    return root
+
+
+class Priest(Person):
+    """A priest in black with a white collar and a Bible. Red eye glow: self.red (scale 0 = off) + self.red_light."""
+
+    def __init__(self, loc=(0, 0, 0), **kw):
+        super().__init__("priest", shirt=(0.07, 0.07, 0.08), pants=(0.06, 0.06, 0.07), hair=(0.55, 0.55, 0.55),
+                         loc=loc, **kw)
+        box((0.12, 0.03, 0.06), (0, -0.135, 0.58), (1, 1, 1), self.torso, bevel=0.01)       # collar tab
+        torus(0.085, 0.018, (0, 0, 0.62), (0.07, 0.07, 0.08), self.torso)                   # collar band
+        self.book = empty("bible", (0, -0.08, 0.02), self.joints["handL"])
+        box((0.2, 0.06, 0.27), (0, 0, 0), (0.08, 0.06, 0.05), self.book, bevel=0.01)
+        box((0.025, 0.065, 0.14), (0, -0.002, 0.01), (0.9, 0.75, 0.3), self.book, bevel=0, metal=0.6)
+        box((0.09, 0.065, 0.025), (0, -0.002, 0.04), (0.9, 0.75, 0.3), self.book, bevel=0, metal=0.6)
+        self.red = []
+        for e in self.eyes:
+            g = ball(0.03, (0, -0.008, 0), (1.0, 0.04, 0.02), e, emit=40, rough=0.2)
+            g.scale = (0.01, 0.01, 0.01)
+            self.red.append(g)
+        self.red_light = _glow_light("priest_eyes", (0, -0.6, 0.15), (1.0, 0.1, 0.05), 0.0, self.head, radius=0.2)
+
+    def glow(self, frame, on=True, energy=60):
+        for g in self.red:
+            key(g, frame, scale=1.0 if on else 0.01)
+        key_energy(self.red_light, frame, energy if on else 0.0)
+
+    def chirp(self, frame):
+        self.glow(max(1, frame - 1), False)
+        self.glow(frame, True, 120)
+        self.glow(frame + 8, True, 40)
+        key(self.mouth, max(1, frame - 1), scale=(1, 1, 1))
+        key(self.mouth, frame, scale=(0.5, 1, 5.0))
+        key(self.mouth, frame + 5, scale=(1, 1, 1))
+        key(self.head, max(1, frame - 1), rot=(0, 0, 0))
+        key(self.head, frame, rot=(math.radians(-12), 0, math.radians(6)))
+        key(self.head, frame + 6, rot=(0, 0, 0))
+
+
+def grave(loc, s=1.0):
+    """Fresh dirt mound with a little wooden cross. Returns (mound, glow_light)."""
+    m = dirt_mound(loc, s * 0.8)
+    m.scale = (0.9, 1.4, 1.0)
+    wood = (0.5, 0.35, 0.2)
+    box((0.07, 0.07, 0.8), (loc[0], loc[1] + 1.25 * s, 0.4), wood)
+    box((0.42, 0.07, 0.07), (loc[0], loc[1] + 1.25 * s, 0.6), wood)
+    glow = _glow_light("grave_glow", (loc[0], loc[1], 0.55), (1.0, 0.08, 0.04), 0.0)
+    return m, glow
+
+
+def suitcase(parent=None, loc=(0, 0, 0), color=(0.75, 0.2, 0.25)):
+    root = empty("suitcase", loc, parent)
+    box((0.5, 0.18, 0.38), (0, 0, -0.27), color, root, bevel=0.03)
+    box((0.14, 0.03, 0.08), (0, 0, -0.04), (0.15, 0.15, 0.15), root, bevel=0.01)
+    for x in (-0.12, 0.12):
+        box((0.04, 0.185, 0.385), (x, 0, -0.27), tuple(c * 0.7 for c in color), root, bevel=0.005)
+    return root
+
+
+def match_stick(parent=None, loc=(0, 0, 0), lit=True):
+    root = empty("match", loc, parent)
+    cyl(0.008, 0.16, (0, 0, 0.05), (0.92, 0.82, 0.6), root)
+    ball(0.015, (0, 0, 0.135), (0.7, 0.1, 0.08), root)
+    flame = None
+    if lit:
+        flame = ball(0.03, (0, 0, 0.175), (1.0, 0.6, 0.15), root, scale=(1, 1, 1.8), emit=20)
+        _glow_light("match_light", (0, -0.1, 0.2), (1.0, 0.55, 0.2), 25, root, radius=0.05)
+    return root, flame
+
+
+def flames(center, n, f1, spread=(1.5, 0.5), height=1.2, seed=1, light=2500):
+    """A flickering bonfire of emissive cones + flickering orange light, frames 1..f1."""
+    r = random.Random(seed)
+    root = empty("flames", center)
+    cols = [(1.0, 0.35, 0.05), (1.0, 0.55, 0.1), (1.0, 0.8, 0.25)]
+    for i in range(n):
+        x, y = r.uniform(-spread[0], spread[0]), r.uniform(-spread[1], spread[1])
+        h = height * r.uniform(0.5, 1.1)
+        c = cone(0.18 * h, 0.0, h, (x, y, h / 2), cols[i % 3], root, emit=8 + 6 * (i % 3))
+        c.scale = (1, 1, 1)
+        ph = r.randint(0, 6)
+        for f in range(1 + ph % 3, f1 + 1, 3):
+            k = r.uniform(0.75, 1.25)
+            key(c, f, scale=(r.uniform(0.85, 1.1), r.uniform(0.85, 1.1), k),
+                loc=(x + r.uniform(-0.05, 0.05), y, h * k / 2))
+    lo = _glow_light("fire_light", (0, -1.5, height * 0.8), (1.0, 0.45, 0.12), light, root, radius=1.0)
+    for f in range(1, f1 + 1, 2):
+        key_energy(lo, f, light * r.uniform(0.75, 1.2))
+    return root
+
+
+def smoke_puffs(center, f1, n=10, rise=4.0, seed=2, size=0.5):
+    r = random.Random(seed)
+    for i in range(n):
+        f0 = 1 + int(i * f1 / n) - 30
+        p0 = (center[0] + r.uniform(-1, 1), center[1] + r.uniform(-0.5, 0.5), center[2])
+        b = ball(size * r.uniform(0.7, 1.3), p0, (0.035, 0.033, 0.033), seg=12, rough=1.0)
+        fa = max(1, f0)
+        t0 = (fa - f0) / 60
+        key(b, fa, loc=(p0[0], p0[1], p0[2] + rise * t0), scale=0.4 + t0)
+        key(b, f0 + 60, loc=(p0[0] + r.uniform(-1, 1), p0[1], p0[2] + rise), scale=1.6)
+
+
+def _aurora_mat():
+    m = bpy.data.materials.new("aurora")
+    m.use_nodes = True
+    m.blend_method = "BLEND"
+    try:
+        m.shadow_method = "NONE"
+    except AttributeError:
+        pass
+    nt = m.node_tree
+    for nd in list(nt.nodes):
+        nt.nodes.remove(nd)
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Strength"].default_value = 3.0
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    ramp = nt.nodes.new("ShaderNodeValToRGB")         # alpha along height
+    ramp.color_ramp.elements[0].position = 0.0
+    ramp.color_ramp.elements[0].color = (0, 0, 0, 1)
+    ramp.color_ramp.elements[1].position = 1.0
+    ramp.color_ramp.elements[1].color = (0, 0, 0, 1)
+    e = ramp.color_ramp.elements.new(0.25)
+    e.color = (0.85, 0.85, 0.85, 1)
+    col = nt.nodes.new("ShaderNodeValToRGB")          # colour along height: green -> violet
+    col.color_ramp.elements[0].color = (0.1, 1.0, 0.45, 1)
+    col.color_ramp.elements[1].color = (0.55, 0.2, 1.0, 1)
+    nt.links.new(tc.outputs["Generated"], sep.inputs[0])
+    nt.links.new(sep.outputs["Z"], ramp.inputs["Fac"])
+    nt.links.new(sep.outputs["Z"], col.inputs["Fac"])
+    nt.links.new(col.outputs["Color"], em.inputs["Color"])
+    nt.links.new(ramp.outputs["Color"], mix.inputs["Fac"])
+    nt.links.new(tr.outputs[0], mix.inputs[1])
+    nt.links.new(em.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs["Surface"])
+    return m
+
+
+def iceland_set(fire=False):
+    """Snowy night under the northern lights, mountains, stars and a little red house at (0, 8, 0)."""
+    reset_scene(sky=(0.03, 0.05, 0.14), sky_strength=0.8, sun_energy=0.25, sun_angle=(55, 0, 150))
+    g = box((300, 300, 0.2), (0, 0, -0.1), (0.85, 0.9, 0.98), bevel=0)
+    g.data.materials[0] = noise_mat((0.9, 0.94, 1.0), (0.75, 0.8, 0.9), scale=0.4, rough=0.6)
+    r = random.Random(7)
+    for i in range(9):                                                    # mountains
+        x = -70 + i * 17 + r.uniform(-4, 4)
+        h = r.uniform(14, 26)
+        cone(h * 0.9, 0, h, (x, 85 + r.uniform(-8, 8), h / 2), (0.18, 0.2, 0.28))
+        cone(h * 0.27, 0, h * 0.3, (x, 85 - 0.01, h * 0.85 + 0.0), (0.92, 0.94, 1.0))
+    for i in range(120):                                                  # stars
+        ball(r.uniform(0.08, 0.2), (r.uniform(-90, 90), r.uniform(100, 120), r.uniform(15, 70)),
+             (1, 1, 0.95), emit=6, seg=6)
+    am = _aurora_mat()                                                    # aurora ribbons
+    for band, (y, z0, amp) in enumerate(((70, 18, 8), (90, 24, 12))):
+        for k in range(26):
+            x = -60 + k * 5
+            yy = y + amp * math.sin(k * 0.45 + band)
+            o = box((5.2, 0.05, 18 + 6 * math.sin(k * 0.7)), (x, yy, z0 + 9), (0.2, 1, 0.5), bevel=0)
+            o.data.materials[0] = am
+            o.rotation_euler = (0, 0, math.cos(k * 0.45 + band) * 0.5)
+    hz = house((0, 8, 0), w=5, d=4, h=3, wall=(0.72, 0.12, 0.1), roof=(0.15, 0.15, 0.18))
+    for x in (-1.25, 1.25):                                               # warm lit windows
+        box((0.92, 0.05, 0.92), (x, 5.97, 1.86), (1.0, 0.8, 0.45), emit=2.5 if not fire else 6, bevel=0)
+    box((5.4, 4.4, 0.25), (0, 8, 3.2), (0.95, 0.97, 1.0), bevel=0.05)    # snow on the roof edge
+    for x in (-6, 5.5, 9):                                                # snowy pines
+        cone(1.0, 0, 3.0, (x, 10 + x * 0.2, 1.6), (0.12, 0.3, 0.2))
+        cone(0.6, 0, 1.4, (x, 10 + x * 0.2, 3.2), (0.92, 0.95, 1.0))
+    return hz
