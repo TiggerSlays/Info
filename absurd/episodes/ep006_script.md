@@ -51,3 +51,23 @@
 - **Sync:** chomps on "eat", the BEEP on "once", the gavel on "Guilty", using the word-synced sound system from ep005.
 - **Swearing:** the first f-word is in line 7, about 18 s in, after the YouTube ad-safe window.
 - **Credits:** about 600 characters for Dan plus about 60 for the machine, so about 700 credits including sound effects. You have about 7,190.
+
+## v3 punch-up (same scenes, funnier lines, more f-bombs)
+
+| # | Who | Line |
+|---|---|---|
+| 1 | Dan | You're a fucking rotisserie chicken now. Seven ninety-nine. And honestly? Never been fucking happier. |
+| 2 | Dan | This morning, you just wanted one fucking banana. |
+| 3 | MACHINE | Unexpected item in the bagging area. |
+| 4 | Dan | So you eat the banana... Turns out it was somebody's fucking dad. |
+| 5 | Dan | His widow sues you. For everything. Even the fucking peel. |
+| 6 | Dan | The judge? A fucking self-checkout. In a wig. |
+| 7 | Dan | Your lawyer is a pigeon. He's not even fucking licensed. He's eating the evidence. |
+| 8 | MACHINE | Guilty. Would you like a receipt? |
+| 9 | Dan | Sentence? Life in the bagging area. Your one phone call? A fucking price check. |
+| 10 | Dan | Eleven years later you get out... with a fucking barcode on your face. |
+| 11 | Dan | The deli guy scans you. Once. Just once. |
+| 12 | Dan | So now you're a rotisserie chicken. And guess who fucking buys you. |
+| 13 | Dan | [whispers] The banana's widow... and she brought the fucking kids. |
+
+The synced words (eat, dad, self, guilty, receipt, out, barcode, once, buys, kids) are all still in the lines, so the existing shots and sound effects stay in sync. Re-voicing costs about 620 credits.
