@@ -24,6 +24,19 @@ What makes it work:
 - **Our villain is TODD** (we don't copy Dale). The pigeon cameos.
 - **Insults** attack the character, never an identity: bitch-ass, dumbass, goblin, menace. Never sexuality, race or similar, which is also the stuff that gets videos restricted.
 
+## THE REFERENCE EPISODE: ep008 "Todd" (the bathroom). The user's favourite; match it every time
+
+What it had, and what every new episode needs:
+- **Hook in line 1:** relatable want + "your bitch-ass roommate Todd" + the violation, over an image that's already chaos.
+- **Really random escalation:** every counter is dumber and bigger than the last (butter knife → takes the whole
+  door → FaceTimes you with his MOM → climbs in the window → narrates like a nature doc → the vent).
+- **Real fixes, sarcastic cheers:** lock / deadbolt / inside hinges / door sweep / frosted glass + bars / foam.
+- **Swearing on Todd's moves:** "a fucking butter knife", "the whole fucking door", "a fucking nature documentary".
+- **Todd never tries hard.** He's always eating cereal, bowl perfectly level, half-asleep eyes. Unbothered.
+- **Series button: "It's fucking Todd."** Every Todd episode ends with you finally getting peace, then Todd
+  appearing somewhere impossible. Keep this as the recurring catchphrase.
+- **Recurring universe:** Todd's mom (from the FaceTime), the pigeon, the cereal bowl.
+
 ## General rules
 
 1. **Hook in frame 1:** an impossible, insane image that's already happening (no setup), with Dan narrating it calmly like it's normal. The viewer has to think "wtf, how did we get here?" Then rewind.
