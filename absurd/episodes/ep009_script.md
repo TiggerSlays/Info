@@ -1,46 +1,45 @@
-# Episode 009: "Todd" (the leftovers)
+# Episode 009: "Todd" (Dad's last wish)
 
-**Post title:** Send this to the roommate who eats your food 🍝
-**Format:** the fix that keeps failing, made to match ep008 (see STYLE.md, "The reference episode").
-**Voice:** Dan, `eleven_v4`, one take per line, then the polish chain.
+**Post title:** He just wanted one thing 🕳️🍦
+**Format:** the fix that keeps failing, made to match ep008, at the new fast pace (see STYLE.md, "Length and pace").
+**Voice:** Dan, `eleven_v4`, one take per line, then `--polish --fast` (pauses capped at 0.12 s, 0.06 s between lines).
 **Sounds:** myinstants (pinned clips).
-**Length:** about 45–50 s
+**Length:** 11 lines, about 100 words, aiming for 32–36 s. No gaps.
 
 ## The hook (frame 1)
 
-You open the fridge. Your labelled lasagna container is there... and **Todd is inside the fridge**, sitting cross-legged on the bottom shelf, eating your lasagna with his hands, cereal bowl balanced on his knee. The fridge light makes him glow like an angel. He doesn't stop chewing. Dan, calm:
-> "You just want to eat your leftovers. But your bitch-ass roommate Todd keeps eating your fucking food."
+Close-up, waist up: you, dead serious, holding a giant can of whipped cream, spraying it downward into something just out of frame. Dan, calm:
+> "I just need to fill my dad's hole with cream."
+
+The camera only pulls back on line 2. The hole is Dad's open grave: coffin at the bottom, half buried in whipped cream, and a headstone reading **DAD — HE LOVED CREAM**. The dirty double meaning lands first; the dark reveal lands half a second later.
 
 ## Script
 
 | # | Line (Dan) | What we see | Sound (myinstants) |
 |---|---|---|---|
-| 1 | You just want to eat your leftovers. But your bitch-ass roommate Todd keeps eating your fucking food. | **HOOK:** fridge opens, Todd sitting INSIDE it, eating your lasagna with his hands, glowing in the fridge light. Slow chew. Eye contact. | Fridge door open, loud chewing |
-| 2 | So you write your name on it. Genius! | Close-up: a sharpie writes your name in big letters on the container. You nod proudly. | Marker squeak, ding |
-| 3 | But Todd crosses it out... and writes "Todd." In your fucking handwriting. | Todd's hand crosses out your name and writes TODD in perfect copy of your handwriting. He holds it next to your face to compare. | Marker scribble, record scratch |
-| 4 | So you get a lunchbox with a combination lock. Much better! | A metal lunchbox with a chunky padlock. Click. You pat it. | Lock click, ding |
-| 5 | Except Todd eats the whole fucking lunchbox. Lock included. | Todd unhinges his jaw like a snake and swallows the lunchbox whole. A tiny *clunk* in his belly. He burps a padlock out. | Metal crunching, big burp, metal clink |
-| 6 | So you buy a mini fridge for your room. With a padlock. Clever! | A little mini fridge in your bedroom with a padlock and chain. You sit on it like a dragon guarding gold. | Chain rattle, ding |
-| 7 | But Todd moved into the mini fridge. He lives there now. He gets mail. | You open the mini fridge: Todd folded inside, in a tiny bathrobe, reading a letter. A tiny welcome mat. A postcard on the shelf: "TO: TODD, MINI FRIDGE". | Fridge hum, paper rustle |
-| 8 | So you put a camera in the fridge. Now you see everything. | Your phone: a night-vision fridge cam feed, green and grainy. | Camera beep |
-| 9 | And every night at 3 a.m., Todd waves at the camera. Eating your fucking lasagna. | Night-vision: Todd's face pops up in the feed, slowly waving, lasagna in hand, eyes glowing. | Horror sting |
-| 10 | So you make it inedible. Ghost peppers. Extra spicy. Perfect! | You dumping a whole jar of ghost peppers on the lasagna, wearing a gas mask. Steam rises. | Sizzle, gas mask breathing |
-| 11 | Todd fucking loves it. He cried. He called his mom. She wants the recipe. | Todd sobbing with joy, face red, steam out of his ears, FaceTiming his mom (callback to ep008). Mom on screen holding a notepad. | Crying, FaceTime ringtone |
-| 12 | So you eat everything the second you buy it. Nothing left to steal. | Time-lapse: you inhaling groceries in the store parking lot. Bloated. Victorious. | Fast chomping, burp |
-| 13 | Now you can finally relax... Then you hear chewing. From inside the couch. It's fucking Todd. | You on the couch, eyes closed, at peace. Crunch. Crunch. The couch cushion lifts: Todd's lying inside the couch, cereal bowl level. "Sup." Freeze frame. | Silence, one crunch, vine boom |
+| 1 | I just need to fill my dad's hole with cream. | **HOOK:** close-up, you spraying a huge whipped-cream can down out of frame. Straight face. | Whipped-cream spray |
+| 2 | He's dead. Last wish. But my bitch-ass roommate Todd keeps eating it. | Pull back: cemetery, open grave, headstone. Todd lying face-down in the grave, slurping the cream, cereal bowl held level above his head. | Record scratch on "dead", slurp on "Todd" |
+| 3 | So I fill it at night. Genius! | Moonlight, you spraying fast with a headlamp. Thumbs up. | Owl hoot, ding |
+| 4 | Todd sleeps in the fucking hole. He brought a pillow. | Flashlight hits the grave: Todd tucked in on the cream, pillow and blanket, snoring. Opens one eye. | Snore, thud |
+| 5 | So I switch to sour cream. Disgusting. Perfect! | You pouring a bucket labelled SOUR CREAM, gagging. Thumbs up. | Gagging, ding |
+| 6 | Todd brought chips. | Todd in the grave dipping a chip in the sour cream, crunching, deadpan eye contact. | Chip crunch |
+| 7 | So I hire a security guard. | A guard in a hi-vis vest standing at the grave, arms crossed. | Walkie-talkie beep |
+| 8 | The guard is Todd. In a fucking mustache. | The guard turns: it's Todd, a fake mustache stuck on crooked, cream on his face. The mustache falls off. | Vine boom |
+| 9 | So I bring a firehose of cream. Todd opens his mouth. Like a fucking whale. | You blasting cream from a firehose; Todd in the grave, jaw unhinged, swallowing all of it. | Firehose, whale call |
+| 10 | So I pour concrete on top. Done. Dad's at peace. | Cement mixer dumps concrete; you smooth it and lay flowers. Sunset. | Concrete pour, angelic choir |
+| 11 | Then the coffin knocks... It's fucking Todd. He's been in there since the funeral. | Close on the slab. Knock knock. Cut inside the coffin: Todd lying next to Dad's skeleton, both covered in cream, Todd eating it with a spoon. "Sup." Freeze frame. | Knocking, record scratch on "Todd" |
 
-## Why it works (ep008 checklist)
+## Why it works
 
-- **Hook:** relatable want, Todd named and insulted in the first sentence, over an impossible image (Todd INSIDE the fridge).
-- **Real fixes:** name labels, locked lunchbox, private mini fridge, fridge cam, spice deterrent, eat-it-all. Each one is a thing people actually do.
-- **Random escalation:** handwriting forgery → eats the lunchbox whole → lives in the mini fridge (gets mail) → 3 a.m. waving → loves ghost peppers, calls his mom → hides inside the couch.
-- **Swearing on Todd's moves:** "your fucking food", "your fucking handwriting", "the whole fucking lunchbox", "your fucking lasagna", "Todd fucking loves it", "It's fucking Todd."
-- **Callbacks:** Todd's mom (FaceTime again, and now she wants the recipe), the cereal bowl, and the series button "It's fucking Todd."
-- **Pigeon cameo:** on the windowsill in shot 13, also eating cereal.
+- **Hook:** a filthy-sounding first sentence that makes people stop scrolling, flipped by a dark reveal ("He's dead. Last wish.") before it's over. Todd is named and insulted by line 2, as in ep008.
+- **Fast pace:** 11 short lines, about 100 words, no line over about 4 s, no gaps between lines.
+- **Real fixes, sideways failures:** night shift → he sleeps there; sour cream → he brings chips; a guard → the guard is Todd; a firehose → he drinks it like a whale; concrete → he was in the coffin the whole time.
+- **Swearing on Todd's moves:** "the fucking hole", "a fucking mustache", "a fucking whale", "It's fucking Todd."
+- **Callbacks:** the cereal bowl held level, the "It's fucking Todd." button, the pigeon on the headstone in shot 10.
 
 ## Build notes
 
-- **New:** fridge with interior light and shelves, a lasagna container, a sharpie, a lunchbox and padlock, a mini fridge with a chain, a night-vision phone feed (green screen-material trick), a ghost-pepper jar, a gas mask, a couch with a liftable cushion, Todd in a tiny bathrobe.
-- **Reuses:** Todd rig, cereal bowl, FaceTime phone (mom inset), you, the kitchen and living sets, the pigeon.
-- **Sync:** the marker squeak on "name", the lock click on "lock", the burp on "included", the chain on "padlock", the horror sting on "waves", the sizzle on "peppers", the ringtone on "mom", the vine boom on "Todd".
-- **Credits:** about 650 for Dan. The ElevenLabs balance is at about 4, so voicing waits for the monthly reset or a top-up.
+- **New:** a cemetery set (grass, a few headstones, an iron fence, a night version), an open grave with a coffin, a cream fill that rises (a scaled white blob with a bumpy surface), a whipped-cream can, a sour-cream bucket, a guard vest, a fake mustache, a firehose, a cement mixer, Dad's skeleton, a pillow and blanket.
+- **Reuses:** Todd rig and cereal bowl, you, the chip crunch, the pigeon, `cut()` for the hard cuts.
+- **Sync:** spray on "cream", record scratch on "dead", slurp on "Todd", ding on "Genius" and "Perfect", crunch on "chips", vine boom on "mustache", whale call on "whale", knocking on "knocks", record scratch on the last "Todd".
+- **Voicing:** 536 characters in total, so about 550 credits for one take of each line, plus spare for retakes.

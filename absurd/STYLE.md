@@ -47,7 +47,7 @@ What it had, and what every new episode needs:
 6. **One quotable line per episode** that repeats or that people will comment ("Huss!", "Unexpected item in the bagging area").
 7. **Callbacks and a loop:** the ending lands back on the hook image with one extra twist that makes it worse.
 8. **A recurring universe:** the pigeon shows up somewhere. Recurring characters make people binge.
-9. **Length:** 11–13 short lines, about 35–45 s. Every line has a strong visual.
+9. **Length and pace (standing rule, Dec 2026):** **30–40 s total**, about 9–11 short lines and 90–110 words. Fast talking, straight to the point, no gaps: render with `--polish --fast` (pauses inside a line capped at 0.12 s, 0.06 s between lines). No line over about 4 s; cut any line that only sets up the next one. 55 s drags. Every line has a strong visual.
 
 **Platform note:** on TikTok, swearing is fine. On YouTube Shorts, heavy profanity, especially in the first ~7 seconds, can get ads limited. If YouTube ad money matters for an episode, keep the first line clean and swear from line 2 onward.
 

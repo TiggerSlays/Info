@@ -232,6 +232,8 @@ def main():
     ap.add_argument("--style", type=float, default=0.0, help="ElevenLabs style exaggeration (v2 models)")
     ap.add_argument("--tempo", type=float, default=1.0, help="speed up narration without changing pitch, e.g. 1.1")
     ap.add_argument("--speed", type=float, default=1.0, help="narration length scale (>1 = slower)")
+    ap.add_argument("--fast", action="store_true",
+                    help="30-40 s pacing: pauses inside lines capped at 0.12 s, 0.06 s between lines")
     ap.add_argument("--shots", default="", help="comma list of shots to (re)render; default all missing")
     ap.add_argument("--jobs", type=int, default=2, help="shots rendered in parallel")
     args = ap.parse_args()
@@ -310,14 +312,16 @@ def main():
             if args.polish and ws is not None:          # cap pauses inside the line at 0.3 s
                 import audio_post
                 capped = p.replace(".wav", "_capped.wav")
-                ws, _ = audio_post.cap_silence(p, capped, ws)
+                ws, _ = audio_post.cap_silence(p, capped, ws, max_gap=0.12 if args.fast else 0.3,
+                                               edge=0.02 if args.fast else 0.05)
                 p = capped
             with wave.open(p) as w:
                 durs.append(w.getnframes() / w.getframerate())
             line_words.append(ws)
             parts.append(p)
         # with --polish each line keeps <=0.05 s at its edges, so 0.2 s gaps keep every pause <= 0.3 s
-        gaps = [0.2 if args.polish else GAP] * (len(lines) - 1) + [TAIL]
+        line_gap = 0.06 if args.fast else (0.2 if args.polish else GAP)
+        gaps = [line_gap] * (len(lines) - 1) + [TAIL]
         narration = os.path.join(work, "narration.wav")
         join_audio(parts, gaps, narration)
         if args.polish:
