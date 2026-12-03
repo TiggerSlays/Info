@@ -1767,3 +1767,418 @@ def price_gun(parent, loc=(0, 0, 0), rot=(0, 0, 0)):
     box((0.04, 0.05, 0.1), (0, 0.0, -0.04), (0.2, 0.2, 0.22), root, bevel=0.01)
     laser = cyl(0.004, 1.0, (0, -0.67, 0.04), (1, 0.05, 0.05), root, rot=(math.pi / 2, 0, 0), emit=20)
     return root, laser
+
+
+# ---------------------------------------------------------------- ep008: Todd / the bathroom
+# Layout: room x in [-1.25, 1.25], open front at y=-1.5, back wall y=1.3, ceiling 2.5.
+#   door in the back wall (x -0.35..0.45, hinge on the right, swings OUT into the hallway)
+#   toilet against the right wall facing -X, tub along the left wall, window above the tub
+BATH_WALL = (0.6, 0.8, 0.78)
+HALL_WALL = (0.86, 0.78, 0.62)
+SIDING = (0.9, 0.86, 0.74)
+PORCELAIN = (0.95, 0.95, 0.96)
+BRASS = (0.88, 0.66, 0.26)
+DOOR_C = (0.93, 0.91, 0.86)
+FOAM = (0.07, 0.07, 0.08)
+TODD_SKIN = SKIN
+DOOR_X0, DOOR_X1, DOOR_TOP = -0.35, 0.45, 2.05
+WIN_Y0, WIN_Y1, WIN_Z0, WIN_Z1 = 0.2, 0.84, 1.35, 2.05
+VENT_XY = (0.3, 0.3)
+
+
+def checker_mat(c1, c2, scale=4.0, rough=0.3):
+    m = bpy.data.materials.new("checker")
+    m.use_nodes = True
+    nt = m.node_tree
+    p = nt.nodes["Principled BSDF"]
+    ch = nt.nodes.new("ShaderNodeTexChecker")
+    ch.inputs["Color1"].default_value = (*c1, 1)
+    ch.inputs["Color2"].default_value = (*c2, 1)
+    ch.inputs["Scale"].default_value = scale
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    nt.links.new(tc.outputs["Object"], ch.inputs["Vector"])
+    nt.links.new(ch.outputs["Color"], p.inputs["Base Color"])
+    p.inputs["Roughness"].default_value = rough
+    return m
+
+
+def _wall(run, at, span, h, hole=None, t=0.12, color=BATH_WALL):
+    """A wall along X (run='x', at=y) or along Y (run='y', at=x), with an optional (u0, u1, z0, z1) hole."""
+    a, b = span
+    out = []
+
+    def piece(u0, u1, z0, z1):
+        if u1 - u0 < 1e-3 or z1 - z0 < 1e-3:
+            return
+        cu, cz = (u0 + u1) / 2, (z0 + z1) / 2
+        if run == "x":
+            out.append(box((u1 - u0, t, z1 - z0), (cu, at, cz), color, bevel=0))
+        else:
+            out.append(box((t, u1 - u0, z1 - z0), (at, cu, cz), color, bevel=0))
+    if hole is None:
+        piece(a, b, 0, h)
+    else:
+        u0, u1, z0, z1 = hole
+        piece(a, u0, 0, h)
+        piece(u1, b, 0, h)
+        piece(u0, u1, 0, z0)
+        piece(u0, u1, z1, h)
+    return out
+
+
+def toilet(loc, rot_z=0.0):
+    """Faces -Y in local space (rotate it). Seat top at ~0.5."""
+    root = empty("toilet", loc)
+    root.rotation_euler = (0, 0, rot_z)
+    cyl(0.13, 0.3, (0, -0.02, 0.15), PORCELAIN, root, rough=0.15)
+    ball(0.23, (0, -0.08, 0.36), PORCELAIN, root, scale=(1, 1.25, 0.55), rough=0.15)
+    seat = torus(0.19, 0.032, (0, -0.08, 0.475), PORCELAIN, root, rough=0.2)
+    seat.scale = (1, 1.22, 1)
+    box((0.48, 0.2, 0.42), (0, 0.22, 0.72), PORCELAIN, root, bevel=0.03, rough=0.15)
+    box((0.5, 0.22, 0.04), (0, 0.22, 0.95), PORCELAIN, root, bevel=0.015, rough=0.15)
+    box((0.36, 0.025, 0.42), (0, 0.105, 0.7), PORCELAIN, root, rot=(-0.12, 0, 0), bevel=0.02, rough=0.2)  # lid up
+    cyl(0.012, 0.07, (-0.2, 0.1, 0.86), (0.8, 0.8, 0.82), root, rot=(0, math.pi / 2, 0), metal=0.8, rough=0.2)
+    return root
+
+
+def bathtub(x0=-1.19, x1=-0.5, y0=-1.0, y1=1.24, h=0.55):
+    cx, cy, w, d = (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0
+    box((w, d, h), (cx, cy, h / 2), PORCELAIN, bevel=0.05, rough=0.15)
+    box((w - 0.14, d - 0.14, 0.02), (cx, cy, h + 0.002), (0.78, 0.86, 0.9), bevel=0.04, rough=0.1)  # basin
+    cyl(0.012, d, (x1 - 0.02, cy, 2.1), (0.8, 0.8, 0.82), rot=(math.pi / 2, 0, 0), metal=0.8)       # curtain rod
+    for i in range(6):                                                                                # bunched curtain
+        cyl(0.05, 1.5, (x1 - 0.04 + 0.02 * (i % 2), y1 - 0.08 - i * 0.07, 1.33), (0.98, 0.85, 0.3), rough=0.8)
+    rubber_duck((x1 - 0.06, y0 + 0.3, h + 0.01), s=0.7)
+
+
+def door_parts(hinges_inside=False):
+    """The bathroom door on its hinge pivot. Returns dict(pivot, button, turn, bolt, deadbolt, sweep, pins, hinges)."""
+    pv = empty("door_pivot", (DOOR_X1, 1.3, 0))
+    W = DOOR_X1 - DOOR_X0
+    box((W, 0.05, 1.98), (-W / 2, 0, 1.03), DOOR_C, pv, bevel=0.01)
+    for sy in (-1, 1):
+        for z in (0.55, 1.45):
+            box((W - 0.2, 0.012, 0.7), (-W / 2, sy * 0.027, z), tuple(c * 0.93 for c in DOOR_C), pv, bevel=0.006)
+    kx = -W + 0.08
+    for sy in (-1, 1):
+        cyl(0.04, 0.012, (kx, sy * 0.03, 0.95), BRASS, pv, rot=(math.pi / 2, 0, 0), metal=0.8, rough=0.25)
+        cyl(0.018, 0.06, (kx, sy * 0.055, 0.95), BRASS, pv, rot=(math.pi / 2, 0, 0), metal=0.8, rough=0.25)
+        ball(0.045, (kx, sy * 0.09, 0.95), BRASS, pv, metal=0.8, rough=0.25)
+    button = cyl(0.009, 0.02, (kx, -0.137, 0.95), (0.6, 0.45, 0.2), pv, rot=(math.pi / 2, 0, 0), metal=0.7)
+    cyl(0.008, 0.004, (kx, 0.135, 0.95), (0.05, 0.05, 0.05), pv, rot=(math.pi / 2, 0, 0))       # release hole
+    dead = empty("deadbolt", (kx, 0, 1.25), pv)
+    cyl(0.05, 0.014, (0, -0.042, 0), BRASS, dead, rot=(math.pi / 2, 0, 0), metal=0.8, rough=0.25)
+    turn = box((0.085, 0.03, 0.026), (0, -0.062, 0), BRASS, dead, bevel=0.008, metal=0.8, rough=0.25)
+    cyl(0.03, 0.012, (0, 0.031, 0), BRASS, dead, rot=(math.pi / 2, 0, 0), metal=0.8, rough=0.25)
+    bolt = box((0.06, 0.024, 0.03), (-0.04, 0, 0), BRASS, dead, bevel=0.004, metal=0.8, rough=0.25)
+    sweep = box((W - 0.02, 0.02, 0.06), (-W / 2, -0.036, 0.03), (0.08, 0.08, 0.08), pv, bevel=0.004, rough=0.9)
+    sweep.scale = (1, 1, 0.001)                            # hidden until someone installs it
+    sy = -1 if hinges_inside else 1
+    pins, hinges = [], []
+    for z in (0.3, 1.0, 1.7):
+        hinges.append(cyl(0.018, 0.11, (0, sy * 0.036, z), BRASS, pv, metal=0.8, rough=0.25))
+        box((0.07, 0.006, 0.09), (-0.04, sy * 0.028, z), BRASS, pv, bevel=0.002, metal=0.8, rough=0.3)
+        pin = empty("pin", (DOOR_X1, 1.3 + sy * 0.036, z))
+        cyl(0.006, 0.13, (0, 0, 0), (0.75, 0.6, 0.25), pin, metal=0.8)
+        ball(0.016, (0, 0, 0.065), BRASS, pin, scale=(1, 1, 0.6), metal=0.8, rough=0.25)
+        pins.append(pin)
+    return dict(pivot=pv, button=button, turn=turn, bolt=bolt, deadbolt=dead, sweep=sweep, pins=pins, hinges=hinges)
+
+
+def window_parts(state="glass"):
+    """Window in the left wall. state: glass | open | frosted. Returns dict(glass, sash, bars)."""
+    x, cy, cz = -1.25, (WIN_Y0 + WIN_Y1) / 2, (WIN_Z0 + WIN_Z1) / 2
+    wy, hz = WIN_Y1 - WIN_Y0, WIN_Z1 - WIN_Z0
+    white = (0.97, 0.97, 0.95)
+    for (sy, sz, y, z) in ((wy + 0.12, 0.06, cy, WIN_Z0 - 0.03), (wy + 0.12, 0.06, cy, WIN_Z1 + 0.03),
+                           (0.06, hz, WIN_Y0 - 0.03, cz), (0.06, hz, WIN_Y1 + 0.03, cz)):
+        box((0.16, sy, sz), (x, y, z), white, bevel=0.005)
+    box((0.12, wy + 0.2, 0.04), (x + 0.1, cy, WIN_Z0 - 0.04), white, bevel=0.005)          # inside sill
+    box((0.12, wy + 0.2, 0.04), (x - 0.12, cy, WIN_Z0 - 0.04), white, bevel=0.005)         # outside sill
+    sash = empty("sash", (x, cy, cz))
+    if state == "frosted":
+        glass = box((0.02, wy, hz), (0, 0, 0), (0.88, 0.92, 0.95), sash, bevel=0, emit=0.9, rough=0.9)
+    else:
+        glass = box((0.02, wy, hz), (0, 0, 0), (0.62, 0.8, 0.95), sash, bevel=0, emit=0.35, rough=0.05)
+        box((0.03, wy, 0.04), (0, 0, 0), white, sash, bevel=0.004)                         # meeting rail
+    if state == "open":
+        sash.location.z += hz * 0.95
+    bars = empty("bars", (x + 0.09, cy, cz))
+    for i in range(5):
+        cyl(0.013, hz, (0, -wy / 2 + wy * (i + 0.5) / 5, 0), (0.15, 0.15, 0.17), bars, metal=0.6, rough=0.4)
+    for z in (-hz / 2 + 0.06, hz / 2 - 0.06):
+        box((0.02, wy, 0.03), (0, 0, z), (0.15, 0.15, 0.17), bars, bevel=0.004, metal=0.6, rough=0.4)
+    if state != "frosted":
+        bars.scale = (0, 0, 0)
+    return dict(glass=glass, sash=sash, bars=bars)
+
+
+def foam_wall(origin, rot, u_range, v_range, cell=0.3, parent=None, skip=None):
+    """Acoustic egg-crate foam: a grid of black pyramids on a wall. The returned empty's local Z is the
+    wall normal, so animating its Z scale from 0 to 1 makes the foam 'grow' out of the wall."""
+    root = empty("foam", origin, parent)
+    root.rotation_euler = rot
+    bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=cell * 0.7, radius2=0, depth=cell * 0.4)
+    proto = bpy.context.active_object
+    proto.data.materials.append(mat(FOAM, rough=0.95))
+    mesh = proto.data
+    bpy.data.objects.remove(proto)
+    u = u_range[0] + cell / 2
+    while u < u_range[1]:
+        v = v_range[0] + cell / 2
+        while v < v_range[1]:
+            if not (skip and skip(u, v)):
+                o = bpy.data.objects.new("pyr", mesh)
+                bpy.context.scene.collection.objects.link(o)
+                o.parent = root
+                o.location = (u, v, cell * 0.2)
+                o.rotation_euler = (0, 0, math.pi / 4)
+            v += cell
+        u += cell
+    return root
+
+
+def bathroom_set(ceiling=False, hinges_inside=False, window="glass", foam=False, outside=True):
+    """Builds the bathroom + hallway (+ yard outside the window). Returns dict with door/window parts."""
+    reset_scene(sky=(0.5, 0.72, 0.98), sky_strength=0.7, sun_energy=2.2, sun_angle=(50, 0, -50))
+    fl = box((2.5, 2.9, 0.1), (0, -0.05, -0.044), PORCELAIN, bevel=0)
+    fl.data.materials[0] = checker_mat((0.95, 0.95, 0.93), (0.22, 0.52, 0.58), scale=3.0, rough=0.25)
+    hall = box((6, 4, 0.1), (0.5, 3.35, -0.044), (0.55, 0.4, 0.28), bevel=0)
+    hall.data.materials[0] = noise_mat((0.55, 0.4, 0.28), (0.45, 0.32, 0.22), scale=1.5)
+    if outside:
+        ground(GRASS, size=60)
+    # walls
+    _wall("x", 1.3, (-1.31, 1.31), 2.5, hole=(DOOR_X0, DOOR_X1, 0, DOOR_TOP))
+    _wall("x", 1.37, (-2.5, 3.5), 2.5, hole=(DOOR_X0, DOOR_X1, 0, DOOR_TOP), t=0.02, color=HALL_WALL)
+    _wall("y", -1.25, (-1.56, 1.36), 2.5, hole=(WIN_Y0, WIN_Y1, WIN_Z0, WIN_Z1))
+    _wall("y", -1.32, (-1.56, 1.36), 2.5, hole=(WIN_Y0, WIN_Y1, WIN_Z0, WIN_Z1), t=0.02, color=SIDING)
+    _wall("y", 1.25, (-1.56, 1.36), 2.5)
+    box((2.4, 0.12, 2.5), (0.5, 3.75, 1.25), HALL_WALL, bevel=0)                              # hallway end wall
+    box((0.55, 0.03, 0.4), (-0.3, 3.68, 1.5), (0.35, 0.22, 0.12), bevel=0.01)                  # picture frame
+    box((0.47, 0.035, 0.32), (-0.3, 3.68, 1.5), (0.45, 0.65, 0.85), bevel=0)
+    # tile wainscot (inside faces, 1.1 m high) with a dark trim line
+    tile = (0.93, 0.94, 0.91)
+    for (sz, loc) in (((DOOR_X0 + 1.19, 0.02, 1.1), ((DOOR_X0 - 1.19) / 2, 1.235, 0.55)),
+                      ((1.19 - DOOR_X1, 0.02, 1.1), ((DOOR_X1 + 1.19) / 2, 1.235, 0.55)),
+                      ((0.02, 2.8, 1.1), (-1.185, -0.16, 0.55)), ((0.02, 2.8, 1.1), (1.185, -0.16, 0.55))):
+        box(sz, loc, tile, bevel=0, rough=0.2)
+        trim = (sz[0] + 0.004, sz[1] + 0.004, 0.04)
+        box(trim, (loc[0], loc[1], 1.12), (0.18, 0.4, 0.45), bevel=0)
+    # door frame trim (both faces)
+    white = (0.97, 0.97, 0.95)
+    for y in (1.23, 1.37):
+        box((0.07, 0.03, DOOR_TOP + 0.04), (DOOR_X0 - 0.035, y, (DOOR_TOP + 0.04) / 2), white, bevel=0.004)
+        box((0.07, 0.03, DOOR_TOP + 0.04), (DOOR_X1 + 0.035, y, (DOOR_TOP + 0.04) / 2), white, bevel=0.004)
+        box((DOOR_X1 - DOOR_X0 + 0.14, 0.03, 0.07), ((DOOR_X0 + DOOR_X1) / 2, y, DOOR_TOP + 0.035), white, bevel=0.004)
+    d = door_parts(hinges_inside)
+    d.update(window_parts(window))
+    toilet((0.92, 0.3, 0), rot_z=-math.pi / 2)
+    bathtub()
+    cyl(0.055, 0.11, (1.13, -0.25, 0.75), (1, 1, 1), rot=(math.pi / 2, 0, 0), rough=0.9)       # toilet paper
+    cyl(0.008, 0.16, (1.17, -0.25, 0.75), (0.8, 0.8, 0.82), rot=(math.pi / 2, 0, 0), metal=0.8)
+    box((0.4, 0.04, 0.55), (0.85, 1.21, 1.35), (0.95, 0.55, 0.5), bevel=0.02, rough=0.95)       # towel
+    if ceiling:
+        vx, vy, hs = VENT_XY[0], VENT_XY[1], 0.22
+        for (x0, x1, y0, y1) in ((-1.31, vx - hs, -1.56, 1.36), (vx + hs, 1.31, -1.56, 1.36),
+                                 (vx - hs, vx + hs, -1.56, vy - hs), (vx - hs, vx + hs, vy + hs, 1.36)):
+            box((x1 - x0, y1 - y0, 0.1), ((x0 + x1) / 2, (y0 + y1) / 2, 2.55), (0.92, 0.92, 0.9), bevel=0)
+        box((0.7, 0.7, 0.6), (vx, vy, 2.95), (0.02, 0.02, 0.02), bevel=0)                      # dark duct
+        grate = empty("grate", (vx, vy, 2.49))
+        box((2 * hs + 0.06, 2 * hs + 0.06, 0.02), (0, 0, 0), (0.85, 0.85, 0.85), grate, bevel=0.005, metal=0.4)
+        for i in range(6):
+            box((2 * hs - 0.04, 0.025, 0.025), (0, -hs + 0.05 + i * (2 * hs - 0.1) / 5, -0.012), (0.3, 0.3, 0.32), grate, bevel=0)
+        d["grate"] = grate
+    else:
+        box((2.62, 2.92, 0.1), (0, -0.1, 2.55), (0.92, 0.92, 0.9), bevel=0)
+    box((6, 2.6, 0.1), (0.5, 2.6, 2.55), (0.92, 0.92, 0.9), bevel=0)                          # hallway ceiling
+    box((0.3, 0.3, 0.06), (-0.2, -0.2, 2.48), (1, 0.95, 0.85), emit=3.0, bevel=0.02)           # light fixture
+    _glow_light("bulb", (-0.2, -0.2, 2.3), (1.0, 0.86, 0.68), 70, radius=0.5)
+    _glow_light("fill", (0.0, -1.7, 1.6), (0.9, 0.95, 1.0), 35, radius=1.0)
+    _glow_light("hall", (0.3, 2.6, 2.2), (1.0, 0.85, 0.6), 45, radius=0.6)
+    if outside:
+        for (x, y, r) in ((-1.75, -0.5, 0.45), (-1.7, 1.6, 0.5), (-1.8, 2.4, 0.4)):
+            ball(r, (x, y, r * 0.6), (0.25, 0.55, 0.25), scale=(1, 1, 0.8))                     # bushes
+    if foam:
+        add_foam(d)
+    return d
+
+
+def add_foam(d):
+    """Black egg-crate foam on every wall + the door. Returns the wall roots (scale Z 0->1 to grow them)."""
+    in_door = lambda u, v: DOOR_X0 - 0.05 < u < DOOR_X1 + 0.05 and v < DOOR_TOP + 0.05
+    back = foam_wall((0, 1.235, 0), (math.pi / 2, 0, 0), (-1.19, 1.19), (0, 2.5), skip=in_door)
+    left = foam_wall((-1.185, 0, 0), (math.pi / 2, 0, math.pi / 2), (-1.5, 1.24), (0, 2.5))
+    right = foam_wall((1.185, 0, 0), (math.pi / 2, 0, -math.pi / 2), (-1.24, 1.5), (0, 2.5))
+    door = foam_wall((0, -0.04, 0), (math.pi / 2, 0, 0), (-(DOOR_X1 - DOOR_X0) + 0.02, -0.02), (0.06, 2.0),
+                     parent=d["pivot"])
+    d["foam"] = dict(back=back, left=left, right=right, door=door)
+    return d["foam"]
+
+
+def grow(obj, frame, dur=6, axis=2):
+    """Pop an object's scale on one axis from ~0 to 1 over `dur` frames (with a small overshoot)."""
+    s0 = [1, 1, 1]
+    s0[axis] = 0.001
+    key(obj, 1, scale=tuple(s0))
+    key(obj, frame, scale=tuple(s0))
+    s1 = [1, 1, 1]
+    s1[axis] = 1.25
+    key(obj, frame + max(2, dur - 2), scale=tuple(s1))
+    key(obj, frame + dur, scale=(1, 1, 1))
+
+
+def cereal_bowl(parent=None, loc=(0, 0, 0), rot=(0, 0, 0), s=1.0):
+    root = empty("bowl", loc, parent)
+    root.rotation_euler = rot
+    root.scale = (s, s, s)
+    cone(0.06, 0.11, 0.08, (0, 0, 0.04), (0.2, 0.45, 0.85), root)
+    cyl(0.1, 0.012, (0, 0, 0.072), (0.97, 0.96, 0.92), root, rough=0.3)
+    r = random.Random(4)
+    for _ in range(11):
+        a, dd = r.uniform(0, 6.28), r.uniform(0, 0.075)
+        torus(0.015, 0.007, (dd * math.cos(a), dd * math.sin(a), 0.08),
+              r.choice([(0.95, 0.75, 0.2), (0.9, 0.3, 0.25), (0.4, 0.75, 0.3), (0.95, 0.55, 0.15)]), root)
+    cyl(0.007, 0.18, (0.045, 0, 0.13), (0.8, 0.8, 0.82), root, rot=(0, 0.45, 0), metal=0.7, rough=0.25)  # spoon
+    return root
+
+
+TODD_BOWL = {"shoulderL": (-38, 0, 8), "elbowL": (-52, 0, 0)}     # x angles add to -90: the bowl stays level
+
+
+class Todd(Person):
+    """The roommate: messy hair, stained tank top, sweatpants, half-asleep eyes, ALWAYS has cereal."""
+
+    def __init__(self, loc=(0, 0, 0), rot_z=0.0, bowl=True, **kw):
+        super().__init__("todd", shirt=(0.96, 0.95, 0.9), pants=(0.48, 0.5, 0.56), hair=(0.32, 0.2, 0.1), loc=loc, **kw)
+        self.root.rotation_euler = (0, 0, rot_z)
+        for tag in "RL":                                   # tank top: bare upper arms
+            for o in self.joints["shoulder" + tag].children:
+                if o.type == "MESH":
+                    o.data.materials[0] = mat(SKIN)
+        for (x, z, r, c) in ((0.1, 0.4, 0.06, (0.72, 0.52, 0.22)), (-0.1, 0.2, 0.045, (0.95, 0.55, 0.12)),
+                             (0.02, 0.52, 0.035, (0.55, 0.35, 0.2)), (-0.05, 0.33, 0.03, (0.72, 0.52, 0.22))):
+            ball(r, (x, -0.13, z), c, self.torso, scale=(1, 0.18, 0.85))                # stains + cheeto dust
+        r = random.Random(8)
+        hair = (0.32, 0.2, 0.1)
+        for _ in range(11):                                # messy tufts
+            a, el = r.uniform(0, 2 * math.pi), r.uniform(0.35, 1.25)
+            p = (0.17 * math.cos(a) * math.cos(el), 0.03 + 0.17 * math.sin(a) * math.cos(el), 0.19 + 0.14 * math.sin(el))
+            cone(0.055, 0.0, 0.13, p, hair, self.head, rot=(r.uniform(-0.9, 0.9), r.uniform(-0.9, 0.9), 0))
+        self.lids = []
+        for side in (-1, 1):                               # droopy half-closed lids
+            self.lids.append(ball(0.05, (side * 0.062, -0.14, 0.172), SKIN, self.head, scale=(1.0, 1.0, 0.5)))
+        ball(0.06, (0, -0.14, 0.0), (0.42, 0.3, 0.2), self.head, scale=(1.25, 0.55, 0.55))   # scruff
+        self.bowl = cereal_bowl(self.hand("L"), (0, -0.045, 0.0), rot=(math.pi / 2, 0, 0)) if bowl else None
+
+    def pose(self, frame, name_or_dict, **kw):
+        p = dict(POSES[name_or_dict] if isinstance(name_or_dict, str) else name_or_dict)
+        if self.bowl is not None:
+            for k_, v in TODD_BOWL.items():
+                p.setdefault(k_, v)
+        super().pose(frame, p, **kw)
+
+    def chew(self, f0, f1, rate=5):
+        self.talk(f0, f1, rate)
+
+
+def facetime_phone(loc, rot_z=0.0, s=1.0, parent=None):
+    """A phone lying screen-up (+Z) on a FaceTime call with Todd (big) and his mom (inset).
+    Returns dict(root, screen, mom_hand, screen_mat)."""
+    root = empty("phone", loc, parent)
+    root.rotation_euler = (0, 0, rot_z)
+    root.scale = (s, s, s)
+    box((0.09, 0.18, 0.012), (0, 0, 0.006), (0.08, 0.08, 0.09), root, bevel=0.006, rough=0.3)
+    scr = box((0.082, 0.168, 0.002), (0, 0, 0.0125), (0.2, 0.35, 0.5), root, bevel=0)
+    sm = unique_emit_mat((0.25, 0.45, 0.6), 0.0, "ft_screen")
+    scr.data.materials[0] = sm
+    face = empty("ft_face", (0, 0.012, 0.0135), root)
+    ball(0.032, (0, 0, 0.001), SKIN, face, scale=(1, 1.15, 0.12), emit=0.5)
+    ball(0.03, (0, 0.03, 0.002), (0.32, 0.2, 0.1), face, scale=(1.15, 0.42, 0.12), emit=0.3)
+    for sx in (-1, 1):
+        ball(0.005, (sx * 0.011, 0.004, 0.005), (0.05, 0.05, 0.05), face, scale=(1, 1, 0.4))
+    box((0.016, 0.004, 0.002), (0, -0.016, 0.005), (0.6, 0.25, 0.25), face, bevel=0)
+    box((0.07, 0.03, 0.002), (0, -0.05, 0.002), (0.96, 0.95, 0.9), face, bevel=0, emit=0.4)       # tank top
+    mom = empty("ft_mom", (0.019, 0.054, 0.0145), root)
+    box((0.036, 0.052, 0.001), (0, 0, 0), (0.95, 0.7, 0.8), mom, bevel=0, emit=0.6)
+    ball(0.011, (0, -0.003, 0.001), SKIN, mom, scale=(1, 1.15, 0.2), emit=0.6)
+    ball(0.013, (0, 0.007, 0.0012), (0.9, 0.9, 0.93), mom, scale=(1.3, 0.75, 0.2), emit=0.7)      # grey perm
+    for sx in (-1, 1):
+        ball(0.0018, (sx * 0.004, -0.002, 0.004), (0.05, 0.05, 0.05), mom)
+    box((0.03, 0.012, 0.001), (0, -0.02, 0.0012), (0.85, 0.25, 0.45), mom, bevel=0, emit=0.6)      # cardigan
+    hand = ball(0.005, (0.012, -0.008, 0.002), SKIN, mom, emit=0.6)
+    for x, c in ((-0.025, (0.45, 0.45, 0.5)), (0, (0.95, 0.2, 0.2)), (0.025, (0.45, 0.45, 0.5))):
+        cyl(0.009, 0.002, (x, -0.066, 0.015), c, root, emit=1.0)
+    return dict(root=root, screen=scr, mom_hand=hand, screen_mat=sm)
+
+
+def butter_knife(parent=None, loc=(0, 0, 0), rot=(0, 0, 0), s=1.0):
+    """Blade points along local -Y."""
+    root = empty("knife", loc, parent)
+    root.rotation_euler = rot
+    root.scale = (s, s, s)
+    box((0.022, 0.13, 0.004), (0, -0.065, 0), (0.82, 0.83, 0.86), root, bevel=0.002, metal=0.85, rough=0.2)
+    cyl(0.012, 0.1, (0, 0.05, 0), (0.85, 0.8, 0.7), root, rot=(math.pi / 2, 0, 0))
+    return root
+
+
+def screwdriver(parent=None, loc=(0, 0, 0), rot=(0, 0, 0)):
+    """Tip points along local -Z."""
+    root = empty("screwdriver", loc, parent)
+    root.rotation_euler = rot
+    cyl(0.018, 0.1, (0, 0, 0.05), (0.9, 0.15, 0.15), root)
+    cyl(0.005, 0.12, (0, 0, -0.06), (0.75, 0.75, 0.78), root, metal=0.7)
+    return root
+
+
+def handheld_mic(parent=None, loc=(0, 0, 0), rot=(0, 0, 0)):
+    root = empty("mic", loc, parent)
+    root.rotation_euler = rot
+    cyl(0.018, 0.16, (0, 0, 0), (0.1, 0.1, 0.11), root)
+    ball(0.035, (0, 0, 0.1), (0.55, 0.55, 0.58), root, metal=0.6, rough=0.4)
+    return root
+
+
+def safari_hat(parent=None, loc=(0, 0, 0), s=1.0):
+    root = empty("safari_hat", loc, parent)
+    root.scale = (s, s, s)
+    khaki = (0.76, 0.66, 0.45)
+    cyl(0.27, 0.015, (0, 0, 0), khaki, root)
+    ball(0.17, (0, 0, 0.02), khaki, root, scale=(1, 1, 0.75))
+    cyl(0.172, 0.035, (0, 0, 0.03), (0.35, 0.25, 0.15), root)
+    return root
+
+
+def prop_arm(hand_loc, from_dir, length=0.9, sleeve=(0.3, 0.5, 0.78), finger=True):
+    """A disembodied arm reaching in from off-screen: hand at hand_loc, arm extending along from_dir.
+    Returns the root empty (at the hand) so it can be keyframed."""
+    root = empty("arm", hand_loc)
+    q = Vector(from_dir).normalized().to_track_quat("Z", "Y")
+    root.rotation_euler = q.to_euler()
+    ball(0.055, (0, 0, 0), SKIN, root)
+    cyl(0.045, length * 0.45, (0, 0, length * 0.25), SKIN, root)
+    cyl(0.06, length * 0.55, (0, 0, length * 0.72), sleeve, root)
+    if finger:
+        cyl(0.014, 0.07, (0, 0, -0.06), SKIN, root)
+    return root
+
+
+def cam_text(cam, body, loc, size=0.05, color=(1.0, 0.85, 0.2)):
+    """Text glued to the camera (lower-thirds). loc is in camera space (-Z is forward)."""
+    t = text(body, loc, color, size=size, rot=(0, 0, 0), extrude=0.0)
+    t.data.materials[0] = unique_emit_mat(color, 3.0, "camtext")
+    t.parent = cam
+    return t
+
+
+def cut(cam, tgt, frame, cam_loc, tgt_loc, lens=None):
+    """Hard cut inside a shot: the camera jumps to a new place at `frame`."""
+    key(cam, frame - 1)
+    key(tgt, frame - 1)
+    cam.keyframe_insert("location", frame=frame - 1)
+    tgt.keyframe_insert("location", frame=frame - 1)
+    key(cam, frame, loc=cam_loc)
+    key(tgt, frame, loc=tgt_loc)
+    if lens is not None:
+        cam.data.keyframe_insert("lens", frame=frame - 1)
+        cam.data.lens = lens
+        cam.data.keyframe_insert("lens", frame=frame)
