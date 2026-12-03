@@ -2,7 +2,7 @@
 
 **Post title:** He just wanted one thing 🕳️🍦
 **Format:** the fix that keeps failing, made to match ep008, at the new fast pace (see STYLE.md, "Length and pace").
-**Voice:** Dan, `eleven_v4`, one take per line, then `--polish --fast` (pauses capped at 0.12 s, 0.06 s between lines).
+**Voice:** Dan, `eleven_v4`, one take per line, then `--polish --fast --tempo 1.1` (rendered with the old fast settings: pauses capped at 0.12 s, 0.06 s between lines; judged too fast, see STYLE.md).
 **Sounds:** myinstants (pinned clips).
 **Length:** 11 lines, about 100 words, aiming for 32–36 s. No gaps.
 
