@@ -29,31 +29,32 @@ CAPTION_FONT = "/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf"
 DEFAULT_VOICE = os.environ.get("ABSURD_VOICE", os.path.expanduser("~/.local/share/piper/en_US-ryan-high.onnx"))
 
 
-def read_episode(path):
+def _episode_consts(path):
+    """Evaluate the episode's top-level literal settings; names of earlier constants (e.g. CHIRP) are allowed."""
     tree = ast.parse(open(path).read())
-    found = {}
+    env = {}
     for node in tree.body:
         if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
-            if node.targets[0].id in ("LINES", "TITLE", "SFX", "WORD_SFX"):
-                found[node.targets[0].id] = ast.literal_eval(node.value)
-    return found.get("TITLE", ""), found["LINES"], found.get("SFX", {})
+            try:
+                env[node.targets[0].id] = eval(compile(ast.Expression(node.value), path, "eval"),
+                                               {"__builtins__": {}}, dict(env))
+            except Exception:
+                pass
+    return env
+
+
+def read_episode(path):
+    env = _episode_consts(path)
+    return env.get("TITLE", ""), env["LINES"], env.get("SFX", {})
 
 
 def read_assign(path, name, default=None):
-    tree = ast.parse(open(path).read())
-    for node in tree.body:
-        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id == name:
-            return ast.literal_eval(node.value)
-    return default
+    return _episode_consts(path).get(name, default)
 
 
 def read_word_sfx(path):
     """WORD_SFX = [(word_prefix, prompt, seconds, volume, at)] with at = "start" or "end" of the word."""
-    tree = ast.parse(open(path).read())
-    for node in tree.body:
-        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id == "WORD_SFX":
-            return ast.literal_eval(node.value)
-    return []
+    return _episode_consts(path).get("WORD_SFX", [])
 
 
 def tts(text, voice, out_wav, length_scale=1.0):
@@ -123,11 +124,13 @@ def word_times(lines, durations, starts, audio_path):
 
 def render_shot(ep_file, i, frames, out, width, height):
     cmd = ["xvfb-run", "-a", "-s", "-screen 0 1280x1024x24", "blender", "-b", "--factory-startup",
-           "--python", os.path.join(HERE, "render_shot.py"), "--", ep_file, str(i), str(frames), out,
+           "--python", os.path.join(HERE, "render_shot.py"), "--", ep_file, str(i), str(frames), out + ".part.mp4",
            str(width), str(height)]
     t0 = time.time()
     r = subprocess.run(cmd, capture_output=True, text=True)
-    if "SHOT_DONE" not in r.stdout:
+    if "SHOT_DONE" in r.stdout:
+        os.replace(out + ".part.mp4", out)        # only a finished render counts as done
+    else:
         tail = "\n".join((r.stdout + r.stderr).splitlines()[-25:])
         raise RuntimeError(f"shot {i} failed:\n{tail}")
     print(f"  shot {i}: {frames} frames in {time.time() - t0:.0f}s")
