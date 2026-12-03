@@ -4,45 +4,44 @@ Lines 3 and 8 are THE MACHINE (premade voice + robot filter), everything else is
 
 TITLE = "Send this to someone who's lost a fight to a self-checkout"
 
-SIZZLE = "rotisserie chicken sizzling, hot oil crackling under heat lamps"
-BEEP = "single loud supermarket barcode scanner beep"
+# Out of ElevenLabs credits: these reuse effects already generated for earlier episodes (cache hits).
+SIZZLE = "fire crackling"
+BEEP = "single short high-pitched smoke detector low battery chirp, one beep, clean"
 
 SFX = {
-    1: [(BEEP, 0.0, 0.5, 0.5), (SIZZLE, 0.0, 3.0, 0.3), ("record scratch", 0.94, 0.8, 0.5)],
-    2: [("cassette tape rewind whoosh", 0.0, 0.8, 0.5), ("cheesy supermarket elevator muzak, soft", 0.15, 3.0, 0.18)],
-    3: [("harsh self checkout error buzz", 0.0, 0.7, 0.45)],
-    5: [("short sad solo violin", 0.05, 2.5, 0.3)],
-    7: [("pigeon cooing", 0.25, 1.2, 0.4), ("paper tearing", 0.62, 1.0, 0.35)],
-    9: [("fast ticking clock with whooshing time-lapse wind", 0.0, 3.0, 0.4)],
-    10: [("heavy metal prison gate buzzing and unlocking", 0.0, 1.5, 0.45), ("birds chirping outside", 0.3, 2.5, 0.25)],
-    12: [(SIZZLE, 0.0, 3.0, 0.3)],
-    13: [(SIZZLE, 0.0, 3.0, 0.25), ("small metal forks clinking together", 0.6, 1.0, 0.35)],
+    1: [(BEEP, 0.0, 0.6, 0.5), (SIZZLE, 0.0, 3.0, 0.25), ("record scratch", 0.94, 0.8, 0.5)],
+    2: [("cassette tape rewind whoosh", 0.0, 0.8, 0.5)],
+    3: [("electric zap", 0.0, 0.8, 0.4)],
+    5: [("sad trombone wah wah wah", 0.3, 2.0, 0.3)],
+    7: [("single pigeon coo", 0.25, 1.0, 0.4), ("flurry of paper sheets flapping and rustling", 0.62, 2.0, 0.3)],
+    10: [("metal filing cabinet drawer sliding shut with a clunk", 0.0, 1.2, 0.45)],
+    12: [(SIZZLE, 0.0, 3.0, 0.25)],
+    13: [(SIZZLE, 0.0, 3.0, 0.2), ("small bright ding", 0.6, 0.6, 0.3)],
 }
 
 WORD_SFX = [
-    ("eat", "two quick big bites into a banana, cartoon chomp chomp", 1.0, 0.5, "start", 4),
-    ("dad", "tiny high-pitched cartoon screaming, several small voices", 1.5, 0.45, "end", 4),
-    ("self", "dramatic orchestral horn sting", 1.2, 0.45, "start", 6),
-    ("guilty", "wooden gavel bang, loud", 0.6, 0.6, "start", 8),
-    ("receipt", "receipt printer whirring, printing a long receipt", 1.5, 0.4, "start", 8),
-    ("once", BEEP, 0.5, 0.6, "start", 11, 0),
-    ("buys", "cash register ka-ching", 0.8, 0.5, "start", 12),
-    ("kids", "ominous low brass horn", 2.0, 0.45, "start", 13),
+    ("eat", "loud wet cartoon chewing, mouth full", 2.5, 0.45, "start", 4),
+    ("dad", "muffled person yelling from inside something", 1.5, 0.4, "end", 4),
+    ("self", "dramatic orchestral horn sting", 1.5, 0.45, "start", 6),
+    ("guilty", "heavy steel safe thunk onto metal shelf", 1.0, 0.55, "start", 8),
+    ("once", BEEP, 0.6, 0.6, "start", 11, 0),
+    ("buys", "small bright ding", 0.6, 0.5, "start", 12),
+    ("kids", "horror movie string sting", 1.5, 0.45, "start", 13),
 ]
 
 CAPTION_COLORS = {3: "0x5CE1FF", 8: "0x5CE1FF"}          # the machine talks in cyan
 
 LINES = [
-    "You're a rotisserie chicken now. Seven ninety-nine. And honestly? You've never been happier.",
-    "This morning... you just wanted one banana.",
+    "You're a fucking rotisserie chicken now. Seven ninety-nine. And honestly? Never been fucking happier.",
+    "This morning, you just wanted one fucking banana.",
     "Unexpected item in the bagging area.",
     "So you eat the banana... It was a dad.",
-    "The banana's widow takes you to court.",
-    "The judge... is also a self-checkout.",
-    "Your lawyer is a pigeon. He's not even fucking licensed.",
+    "His widow sues you. For everything. Even the fucking peel.",
+    "The judge? A fucking self-checkout. In a wig.",
+    "Your lawyer is a pigeon. He's not even fucking licensed. He's eating the evidence.",
     "Guilty. Would you like a receipt?",
-    "Sentence? Life... in the bagging area.",
-    "Eleven years later you get out. But now... you have a barcode.",
+    "Sentence? Life in the bagging area. Your one phone call? A fucking price check.",
+    "Eleven years later you get out... with a fucking barcode on your face.",
     "The deli guy scans you. Once. Just once.",
     "So now you're a rotisserie chicken. And guess who buys you.",
     "[whispers] The banana's widow... She brings the kids.",

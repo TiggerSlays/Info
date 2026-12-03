@@ -15,6 +15,8 @@ import hashlib
 import json
 import math
 import os
+import shutil
+import glob
 import re
 import subprocess
 import time
@@ -167,6 +169,23 @@ def captions_filter(words, height, workdir, line_of=None, line_colors=None):
             f"x=(w-text_w)/2:y=h*0.62-text_h/2:enable='between(t,{a:.3f},{b:.3f})'")
     return ",".join(parts)
 
+
+
+def _get_sfx(eleven, prompt, secs, wav):
+    """Sound effect into `wav`: this run's cache, then any earlier run's cache (same prompt+length), then
+    ElevenLabs. If generation fails (e.g. out of credits) the effect is skipped with a warning."""
+    if os.path.exists(wav):
+        return True
+    runs = os.path.dirname(os.path.dirname(os.path.dirname(wav)))
+    for p in glob.glob(os.path.join(runs, "*", "work", os.path.basename(wav))):
+        shutil.copy(p, wav)
+        return True
+    try:
+        eleven.sound_effect(prompt, wav, seconds=secs)
+        return True
+    except Exception as e:  # noqa: BLE001
+        print(f"WARNING: skipped sound effect {prompt!r}: {str(e)[:120]}")
+        return False
 
 def mix_sfx(narration, sfx_items, out_wav):
     """sfx_items: [(wav, start_seconds, volume)]. Narration stays on top."""
@@ -372,8 +391,8 @@ def main():
             nth = spec[6] if len(spec) > 6 else None
             h = hashlib.sha1(f"{prompt}|{secs}".encode()).hexdigest()[:8]
             wav = os.path.join(work, f"sfx_{h}.wav")
-            if not os.path.exists(wav):
-                eleven.sound_effect(prompt, wav, seconds=secs)
+            if not _get_sfx(eleven, prompt, secs, wav):
+                continue
             for li, lw in enumerate(line_words):
                 if only_line is not None and li + 1 != only_line:
                     continue
@@ -389,8 +408,8 @@ def main():
             for prompt, frac, secs, vol in effects:
                 h = hashlib.sha1(f"{prompt}|{secs}".encode()).hexdigest()[:8]
                 wav = os.path.join(work, f"sfx_{h}.wav")
-                if not os.path.exists(wav):
-                    eleven.sound_effect(prompt, wav, seconds=secs)
+                if not _get_sfx(eleven, prompt, secs, wav):
+                    continue
                 items.append((wav, shot_start + frac * shot_len, vol))
         audio = os.path.join(work, "mix.wav")
         mix_sfx(narration, items, audio)
@@ -400,6 +419,10 @@ def main():
         bed = None
         if args.bed == "auto":
             bed = os.path.join(work, "bed.wav")
+            if not os.path.exists(bed):
+                prev = sorted(glob.glob(os.path.join(os.path.dirname(os.path.dirname(work)), "*", "work", "bed.wav")))
+                if prev:                                   # reuse an earlier episode's bed (saves credits)
+                    shutil.copy(prev[-1], bed)
             if not os.path.exists(bed):
                 import eleven
                 eleven.sound_effect("very subtle warm lo-fi background music bed, soft mellow keys and light "

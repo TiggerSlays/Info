@@ -2,42 +2,42 @@
 
 TITLE = "Send this to your roommate who doesn't knock"
 
-CRUNCH = "loud crunchy cereal chewing with mouth open, close up"
-DING = "bright cheerful cartoon ding"
-PIN = "small metal hinge pin popping out, light metallic clink"
+# Out of ElevenLabs credits: every sound below reuses an effect already generated for an earlier episode
+# (same prompt + length = cache hit). Swap in the dedicated prompts once credits are back.
+CRUNCH = ("loud wet cartoon chewing, mouth full", 2.5)
+DING = ("small bright ding", 0.6)
+CLICK = ("plastic battery cover snapping open", 0.6)
+CREAK = ("old fridge door creaking open", 1.2)
+CLUNK = ("metal filing cabinet drawer sliding shut with a clunk", 1.2)
+THUNK = ("heavy steel safe thunk onto metal shelf", 1.0)
+CLANG = ("metal trash can lid slammed shut", 0.7)
 
 SFX = {
-    1: [("wooden door flung open hard, slamming against the wall", 0.0, 0.8, 0.55), (CRUNCH, 0.3, 3.0, 0.35)],
-    5: [(CRUNCH, 0.75, 2.0, 0.3)],
-    6: [("cordless power drill whirring in short bursts", 0.0, 1.2, 0.4)],
-    9: [("old wooden window sliding open, creak", 0.0, 1.0, 0.4)],
-    11: [("soft gentle nature documentary orchestral music, wonder and awe", 0.0, 5.0, 0.22)],
-    13: [(CRUNCH, 0.82, 1.5, 0.4)],
+    1: [(THUNK[0], 0.0, THUNK[1], 0.5), (CRUNCH[0], 0.3, CRUNCH[1], 0.3)],
+    5: [(CRUNCH[0], 0.75, CRUNCH[1], 0.3)],
+    9: [(CREAK[0], 0.0, CREAK[1], 0.4)],
+    13: [(CRUNCH[0], 0.82, CRUNCH[1], 0.35)],
 }
 
 WORD_SFX = [
-    ("lock", "small door lock push button click", 0.4, 0.6, "end", 2),
-    ("genius", DING, 0.6, 0.4, "start", 2),
-    ("pops", "small metal latch click release", 0.4, 0.55, "end", 3),
-    ("open", "old wooden door creaking open", 1.2, 0.45, "end", 3),
-    ("knife", CRUNCH, 1.5, 0.35, "end", 3),
-    ("deadbolt", "heavy metal deadbolt sliding shut, solid clunk", 0.6, 0.6, "end", 4),
-    ("takes", PIN, 0.4, 0.5, "start", 5),
-    ("whole", PIN, 0.4, 0.5, "start", 5),
-    ("fucking", PIN, 0.4, 0.5, "start", 5),
-    ("door", "heavy wooden door lifted off, wood scraping", 1.2, 0.45, "start", 5),
-    ("clever", DING, 0.6, 0.4, "start", 6),
-    ("slides", "phone sliding across a tile floor", 0.8, 0.45, "start", 7),
-    ("facetimes", "smartphone video call ringtone, upbeat marimba ringing", 1.5, 0.45, "start", 7),
-    ("sweep", "rubber squeak, rubber strip sliding into place", 0.6, 0.5, "start", 8),
-    ("gets", "muffled soft bump against a door, thud", 0.5, 0.45, "start", 8),
-    ("window", "man grunting while squeezing through a tight space", 1.2, 0.4, "start", 9),
-    ("bars", "heavy iron bars slamming into place, metal clang", 0.8, 0.55, "start", 10),
-    ("perfect", "face squishing against glass, squeaky rub", 0.8, 0.4, "end", 10),
-    ("narrating", "man whispering softly like a nature documentary narrator, unintelligible", 2.0, 0.22, "start", 11),
-    ("soundproof", "deep muffled whoomp, then the room goes dead silent", 1.0, 0.5, "start", 12),
-    ("every", "soft foam panels slapping onto walls, several quick thuds", 1.0, 0.4, "start", 12),
-    ("vent", "metal vent cover clattering down onto a tile floor", 1.2, 0.6, "start", 13),
+    ("lock", CLICK[0], CLICK[1], 0.6, "end", 2),
+    ("genius", DING[0], DING[1], 0.4, "start", 2),
+    ("pops", CLICK[0], CLICK[1], 0.55, "end", 3),
+    ("open", CREAK[0], CREAK[1], 0.45, "end", 3),
+    ("knife", CRUNCH[0], CRUNCH[1], 0.3, "end", 3),
+    ("deadbolt", CLUNK[0], CLUNK[1], 0.6, "end", 4),
+    ("door", "heavy couch scraping on dirt, shovel digging", 2.5, 0.3, "start", 5),
+    ("clever", DING[0], DING[1], 0.4, "start", 6),
+    ("slides", "quick cartoon whoosh of an object thrown upward", 1.0, 0.4, "start", 7),
+    ("facetimes", "old alarm clock ringing loudly", 2.5, 0.25, "start", 7),
+    ("sweep", "small foam earplugs squished into ears, soft squeak", 0.8, 0.55, "start", 8),
+    ("gets", THUNK[0], THUNK[1], 0.25, "start", 8),
+    ("window", "muffled person yelling from inside something", 1.5, 0.35, "start", 9),
+    ("bars", CLANG[0], CLANG[1], 0.55, "start", 10),
+    ("perfect", "tiny distant squeaky rubber duck squeak", 0.8, 0.5, "end", 10),
+    ("soundproof", "short awkward silence, one cricket chirp", 1.0, 0.45, "end", 12),
+    ("every", "sticky note slapped onto cardboard, paper slap", 0.6, 0.45, "start", 12),
+    ("vent", CLANG[0], CLANG[1], 0.6, "start", 13),
     ("todd", "record scratch", 0.8, 0.5, "end", 13),
 ]
 
