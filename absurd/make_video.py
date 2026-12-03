@@ -171,6 +171,10 @@ def main():
     ap.add_argument("--voice", default="", help="ElevenLabs voice name/id (default adam) or Piper .onnx path")
     ap.add_argument("--model", default="eleven_v3", help="ElevenLabs model (eleven_v3 supports [tags])")
     ap.add_argument("--no-sfx", action="store_true")
+    ap.add_argument("--per-line", action="store_true", help="narrate each line separately (old behaviour)")
+    ap.add_argument("--stability", type=float, default=0.0, help="ElevenLabs stability (v3: 0=creative, 0.5=natural)")
+    ap.add_argument("--style", type=float, default=0.0, help="ElevenLabs style exaggeration (v2 models)")
+    ap.add_argument("--tempo", type=float, default=1.0, help="speed up narration without changing pitch, e.g. 1.1")
     ap.add_argument("--speed", type=float, default=1.0, help="narration length scale (>1 = slower)")
     ap.add_argument("--shots", default="", help="comma list of shots to (re)render; default all missing")
     ap.add_argument("--jobs", type=int, default=2, help="shots rendered in parallel")
@@ -185,32 +189,67 @@ def main():
     voice = args.voice or ("adam" if args.tts == "eleven" else DEFAULT_VOICE)
     print(f"episode: {title} ({len(lines)} lines)")
 
-    # 1. narration (cached per line: only changed lines are regenerated)
-    parts, durs, line_words = [], [], []
-    for i, ln in enumerate(lines, 1):
-        h = hashlib.sha1(f"{args.tts}|{ln}|{voice}|{args.model}|{args.speed}".encode()).hexdigest()[:8]
-        p = os.path.join(work, f"line{i}_{h}.wav")
-        wj = p.replace(".wav", ".words.json")
-        if not os.path.exists(p):
-            if args.tts == "eleven":
-                import eleven
-                ws = eleven.speak(ln, voice, p, previous_text=" ".join(lines[:i - 1])[-300:],
-                                  next_text=lines[i] if i < len(lines) else "", model=args.model)
-                with open(wj, "w") as f:
-                    json.dump(ws, f)
-            else:
-                tts(ln, voice, p, args.speed)
-        with wave.open(p) as w:
-            durs.append(w.getnframes() / w.getframerate())
-        line_words.append(json.load(open(wj)) if os.path.exists(wj) else None)
-        parts.append(p)
-    gaps = [GAP] * (len(lines) - 1) + [TAIL]
     narration = os.path.join(work, "narration.wav")
-    join_audio(parts, gaps, narration)
-    starts, t = [], 0.0
-    for d, g in zip(durs, gaps):
-        starts.append(t)
-        t += d + g
+    if args.tts == "eleven" and not args.per_line:
+        # 1. narration in ONE take (natural flow between lines), then cut into shots
+        import eleven
+        full_text = " ".join(lines)
+        h = hashlib.sha1(f"onetake|{full_text}|{voice}|{args.model}|{args.stability}|{args.style}".encode()).hexdigest()[:8]
+        raw = os.path.join(work, f"take_{h}.wav")
+        wj = raw.replace(".wav", ".words.json")
+        if not os.path.exists(raw):
+            ws = eleven.speak(full_text, voice, raw, model=args.model, stability=args.stability, style=args.style)
+            with open(wj, "w") as f:
+                json.dump(ws, f)
+        ws = json.load(open(wj))
+        take = raw
+        if args.tempo != 1.0:
+            take = raw.replace(".wav", f"_t{args.tempo}.wav")
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", raw, "-filter:a", f"atempo={args.tempo}", take], check=True)
+            ws = [(w, a / args.tempo, b / args.tempo) for w, a, b in ws]
+        counts = [len(re.sub(r"\[[^\]]*\]", "", ln).split()) for ln in lines]
+        if sum(counts) != len(ws):
+            raise SystemExit(f"word count mismatch: script {sum(counts)} vs voice {len(ws)}; use --per-line")
+        groups, k = [], 0
+        for c in counts:
+            groups.append(ws[k:k + c])
+            k += c
+        with wave.open(take) as w:
+            total = w.getnframes() / w.getframerate()
+        cuts = [0.0] + [(g1[-1][2] + g2[0][1]) / 2 for g1, g2 in zip(groups, groups[1:])] + [total]
+        starts = cuts[:-1]
+        durs = [b - a for a, b in zip(cuts, cuts[1:])]
+        gaps = [0.0] * (len(lines) - 1) + [TAIL]
+        line_words = [[(w, a - st, b - st) for w, a, b in g] for g, st in zip(groups, starts)]
+        join_audio([take], [TAIL], narration)
+        t = total + TAIL
+    else:
+        # 1. narration (cached per line: only changed lines are regenerated)
+        parts, durs, line_words = [], [], []
+        for i, ln in enumerate(lines, 1):
+            h = hashlib.sha1(f"{args.tts}|{ln}|{voice}|{args.model}|{args.speed}".encode()).hexdigest()[:8]
+            p = os.path.join(work, f"line{i}_{h}.wav")
+            wj = p.replace(".wav", ".words.json")
+            if not os.path.exists(p):
+                if args.tts == "eleven":
+                    import eleven
+                    ws = eleven.speak(ln, voice, p, previous_text=" ".join(lines[:i - 1])[-300:],
+                                      next_text=lines[i] if i < len(lines) else "", model=args.model)
+                    with open(wj, "w") as f:
+                        json.dump(ws, f)
+                else:
+                    tts(ln, voice, p, args.speed)
+            with wave.open(p) as w:
+                durs.append(w.getnframes() / w.getframerate())
+            line_words.append(json.load(open(wj)) if os.path.exists(wj) else None)
+            parts.append(p)
+        gaps = [GAP] * (len(lines) - 1) + [TAIL]
+        narration = os.path.join(work, "narration.wav")
+        join_audio(parts, gaps, narration)
+        starts, t = [], 0.0
+        for d, g in zip(durs, gaps):
+            starts.append(t)
+            t += d + g
     # shot lengths are cut on whole frames so video and audio stay in sync
     frames = []
     edge = 0
