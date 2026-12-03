@@ -172,6 +172,7 @@ def main():
     ap.add_argument("--model", default="eleven_v3", help="ElevenLabs model (eleven_v3 supports [tags])")
     ap.add_argument("--no-sfx", action="store_true")
     ap.add_argument("--per-line", action="store_true", help="narrate each line separately (old behaviour)")
+    ap.add_argument("--take", default="", help="use an existing narration WAV (with WAV.words.json beside it)")
     ap.add_argument("--stability", type=float, default=0.0, help="ElevenLabs stability (v3: 0=creative, 0.5=natural)")
     ap.add_argument("--style", type=float, default=0.0, help="ElevenLabs style exaggeration (v2 models)")
     ap.add_argument("--tempo", type=float, default=1.0, help="speed up narration without changing pitch, e.g. 1.1")
@@ -196,6 +197,8 @@ def main():
         full_text = " ".join(lines)
         h = hashlib.sha1(f"onetake|{full_text}|{voice}|{args.model}|{args.stability}|{args.style}".encode()).hexdigest()[:8]
         raw = os.path.join(work, f"take_{h}.wav")
+        if args.take:
+            raw = os.path.abspath(args.take)
         wj = raw.replace(".wav", ".words.json")
         if not os.path.exists(raw):
             ws = eleven.speak(full_text, voice, raw, model=args.model, stability=args.stability, style=args.style)

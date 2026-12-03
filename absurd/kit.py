@@ -341,6 +341,20 @@ POSES = {
     "handshake": {"shoulderR": (-70, 0, -15), "elbowR": (-20, 0, 0), "torso": (-8, 0, 0)},
     "kick_a": {"hipR": (-40, 0, 0), "hipL": (30, 0, 0), "kneeR": (30, 0, 0), "kneeL": (60, 0, 0)},
     "kick_b": {"hipR": (30, 0, 0), "hipL": (-40, 0, 0), "kneeR": (60, 0, 0), "kneeL": (30, 0, 0)},
+    "sit": {"hipR": (-88, 0, -4), "hipL": (-88, 0, 4), "kneeR": (88, 0, 0), "kneeL": (88, 0, 0),
+            "shoulderR": (-10, 6, 0), "shoulderL": (-10, -6, 0), "elbowR": (-30, 0, 0), "elbowL": (-30, 0, 0),
+            "_pelvis_z": 0.62},
+    "sit_ears": {"hipR": (-88, 0, -4), "hipL": (-88, 0, 4), "kneeR": (88, 0, 0), "kneeL": (88, 0, 0),
+                 "shoulderR": (-125, 0, -18), "shoulderL": (-125, 0, 18), "elbowR": (-118, 0, 0), "elbowL": (-118, 0, 0),
+                 "_pelvis_z": 0.62},
+    "present": {"shoulderR": (-65, 0, -20), "elbowR": (-25, 0, 0), "shoulderL": (-65, 0, 20), "elbowL": (-25, 0, 0),
+                "torso": (-6, 0, 0), "head": (6, 0, 0)},
+    "conduct_a": {"shoulderR": (-150, 20, 0), "elbowR": (-30, 0, 0), "shoulderL": (-60, -20, 0), "elbowL": (-60, 0, 0),
+                  "head": (-10, 0, 8)},
+    "conduct_b": {"shoulderR": (-60, 20, 0), "elbowR": (-60, 0, 0), "shoulderL": (-150, -20, 0), "elbowL": (-30, 0, 0),
+                  "head": (-10, 0, -8)},
+    "arms_crossed": {"shoulderR": (-55, 0, -35), "elbowR": (-110, 0, 0), "shoulderL": (-50, 0, 35), "elbowL": (-110, 0, 0),
+                     "head": (5, 0, 0)},
 }
 
 
@@ -738,3 +752,196 @@ def belly(person, color, size=0.42):
 
 def hoodie_on_goose(goose_root, color):
     ball(0.37, (0, 0.02, 0.58), color, goose_root, scale=(0.84, 1.15, 0.78))
+
+
+# ---------------------------------------------------------------- episode 3 props
+SHIBA = (0.86, 0.55, 0.25)
+
+
+def dog(loc, s=1.0, rot_z=0.0, color=SHIBA):
+    """A cartoon dog facing -Y. Returns (root, neck, jaw); animate with bark()."""
+    root = empty("dog", loc)
+    root.scale = (s, s, s)
+    root.rotation_euler = (0, 0, rot_z)
+    cream = (0.97, 0.93, 0.85)
+    ball(0.22, (0, 0, 0.45), color, root, scale=(0.95, 1.7, 0.9))
+    ball(0.15, (0, -0.22, 0.4), cream, root, scale=(0.9, 1.0, 1.0))           # chest
+    for x in (-0.12, 0.12):
+        for y in (-0.22, 0.22):
+            cyl(0.05, 0.36, (x, y, 0.18), color, root)
+            ball(0.06, (x, y - 0.02, 0.02), cream, root, scale=(1, 1.3, 0.6))
+    tail = ball(0.07, (0, 0.38, 0.62), color, root, scale=(1, 1, 1.6))
+    neck = empty("dog_neck", (0, -0.3, 0.6), root)
+    ball(0.17, (0, -0.06, 0.12), color, neck)
+    ball(0.1, (0, -0.2, 0.07), cream, neck, scale=(1, 1.2, 0.8))               # snout
+    ball(0.035, (0, -0.32, 0.1), (0.05, 0.05, 0.05), neck, rough=0.2)          # nose
+    for side in (-1, 1):
+        cone(0.06, 0.0, 0.13, (side * 0.09, -0.02, 0.27), color, neck, rot=(0, side * 0.3, 0))
+        ball(0.03, (side * 0.065, -0.19, 0.17), (0.98, 0.98, 0.98), neck, rough=0.3)
+        ball(0.017, (side * 0.065, -0.215, 0.17), (0.04, 0.04, 0.04), neck, rough=0.15)
+    jaw = empty("dog_jaw", (0, -0.12, 0.01), neck)
+    box((0.12, 0.17, 0.04), (0, -0.08, -0.01), cream, jaw, bevel=0.015)
+    box((0.08, 0.12, 0.02), (0, -0.08, 0.012), (0.85, 0.35, 0.4), jaw, bevel=0.005)   # tongue
+    del tail
+    return root, neck, jaw
+
+
+def bark(neck, jaw, f0, f1, rate=6, wide=40):
+    f, up = f0, True
+    while f <= f1:
+        key(neck, f, rot=(math.radians(-18 if up else 4), 0, 0))
+        key(jaw, f, rot=(math.radians(wide if up else 0), 0, 0))
+        up = not up
+        f += rate
+
+
+def headphones(parent, loc=(0, -0.06, 0.12), s=1.0, color=(0.95, 0.45, 0.15)):
+    root = empty("headphones", loc, parent)
+    root.scale = (s, s, s)
+    for k in range(11):                      # headband: an arc over the top of the head only
+        ang = math.pi * k / 10
+        ball(0.026, (0.19 * math.cos(ang), 0, 0.19 * math.sin(ang)), (0.15, 0.15, 0.17), root, seg=12)
+    for side in (-1, 1):
+        cyl(0.09, 0.07, (side * 0.19, 0, -0.02), color, root, rot=(0, math.pi / 2, 0))
+    return root
+
+
+def earplugs(person, color=(1.0, 0.85, 0.15)):
+    for side in (-1, 1):
+        cyl(0.025, 0.05, (side * 0.19, 0.0, 0.12), color, person.head, rot=(0, math.pi / 2, 0))
+
+
+def bedroom_set(night=True):
+    floor = box((14, 14, 0.2), (0, 0, -0.1), (0.55, 0.4, 0.28), bevel=0)
+    floor.data.materials[0] = noise_mat((0.55, 0.4, 0.28), (0.45, 0.32, 0.22), scale=1.5)
+    wall = (0.62, 0.6, 0.78)
+    box((14, 0.2, 9), (0, 3.5, 4.5), wall, bevel=0)
+    box((0.2, 14, 9), (-4, 0, 4.5), tuple(c * 0.92 for c in wall), bevel=0)
+    win = (0.08, 0.12, 0.3) if night else (0.6, 0.8, 1.0)
+    box((1.6, 0.05, 1.3), (-2.2, 3.38, 1.9), win, emit=0.6 if night else 0.8, bevel=0)
+    for x in (-3.0, -1.4):
+        box((0.06, 0.08, 1.4), (x, 3.36, 1.9), (0.95, 0.95, 0.95), bevel=0)
+    box((1.7, 0.08, 0.06), (-2.2, 3.36, 2.58), (0.95, 0.95, 0.95), bevel=0)
+    box((1.7, 0.08, 0.06), (-2.2, 3.36, 1.22), (0.95, 0.95, 0.95), bevel=0)
+    lamp = bpy.data.lights.new("Lamp", "POINT")
+    lamp.energy = 120 if night else 60
+    lamp.color = (1.0, 0.82, 0.6)
+    lo = bpy.data.objects.new("Lamp", lamp)
+    lo.location = (1.4, 2.4, 1.4)
+    bpy.context.scene.collection.objects.link(lo)
+
+
+def bed(loc, blanket=(0.3, 0.45, 0.75)):
+    root = empty("bed", loc)
+    box((1.7, 2.3, 0.35), (0, 0, 0.2), (0.55, 0.38, 0.25), root, bevel=0.03)
+    box((1.6, 2.2, 0.22), (0, 0, 0.48), (0.95, 0.95, 0.93), root, bevel=0.08)
+    box((1.8, 0.12, 1.0), (0, 1.15, 0.5), (0.5, 0.34, 0.22), root, bevel=0.03)
+    box((0.9, 0.42, 0.16), (0, 0.82, 0.66), (1, 1, 1), root, bevel=0.07)
+    return root
+
+
+def blanket(loc, color=(0.3, 0.45, 0.75), size=(1.66, 1.5, 0.12)):
+    return box(size, loc, color, bevel=0.05)
+
+
+def nightstand(loc):
+    root = empty("nightstand", loc)
+    box((0.55, 0.45, 0.6), (0, 0, 0.3), (0.5, 0.34, 0.22), root, bevel=0.02)
+    return root
+
+
+def alarm_clock(loc, label="9:47"):
+    root = empty("clock", loc)
+    red = (0.85, 0.15, 0.15)
+    cyl(0.12, 0.08, (0, 0, 0.13), red, root, rot=(math.pi / 2, 0, 0))
+    cyl(0.1, 0.01, (0, -0.045, 0.13), (0.98, 0.98, 0.95), root, rot=(math.pi / 2, 0, 0))
+    text(label, (0, -0.052, 0.13), (0.1, 0.1, 0.12), size=0.06, parent=root, extrude=0.002)
+    for side in (-1, 1):
+        ball(0.05, (side * 0.08, 0, 0.26), (0.85, 0.85, 0.88), root, metal=0.8, rough=0.3)
+        cyl(0.012, 0.06, (side * 0.07, 0, 0.03), (0.2, 0.2, 0.2), root)
+    return root
+
+
+def jiggle(obj, f0, f1, amount=0.25, rate=2):
+    f, sgn = f0, 1
+    while f <= f1:
+        key(obj, f, rot=(0, sgn * amount, sgn * amount * 0.5))
+        sgn = -sgn
+        f += rate
+    key(obj, f1 + 1, rot=(0, 0, 0))
+
+
+def float_text(body, loc, f0, f1, color=(1, 1, 1), size=0.25, rise=1.0, drift=0.3, rot=(math.pi / 2, 0, 0)):
+    """A letter or symbol that fades in, floats up and away (Z's, music notes)."""
+    t = text(body, loc, color, size=size, rot=rot, extrude=0.02)
+    key(t, f0, loc=loc, scale=0.01)
+    key(t, f0 + 6, scale=1.0)
+    key(t, f1, loc=(loc[0] + drift, loc[1], loc[2] + rise), scale=0.6)
+    hide_until(t, f0, show=True)
+    return t
+
+
+def mic_stand(loc, h=0.9):
+    root = empty("mic", loc)
+    cyl(0.12, 0.03, (0, 0, 0.015), (0.15, 0.15, 0.17), root)
+    cyl(0.012, h, (0, 0, h / 2), (0.25, 0.25, 0.28), root, metal=0.8, rough=0.3)
+    ball(0.045, (0, -0.02, h + 0.04), (0.3, 0.3, 0.33), root, metal=0.6, rough=0.4)
+    return root
+
+
+def stage_set(crowd=True, banner="WORLD TOUR"):
+    box((200, 200, 0.2), (0, 0, -0.1), (0.05, 0.05, 0.07), bevel=0)
+    box((10, 6, 1.0), (0, 2.0, 0.5), (0.12, 0.12, 0.15), bevel=0.02)                    # stage
+    box((10, 0.08, 0.08), (0, -0.98, 1.0), (1.0, 0.3, 0.8), emit=3, bevel=0)           # neon edge
+    box((12, 0.3, 6), (0, 5.2, 3), (0.08, 0.08, 0.12), bevel=0)                        # back wall
+    if banner:
+        text(banner, (0, 5.0, 4.6), (1.0, 0.85, 0.2), size=0.9).data.materials[0] = mat((1.0, 0.85, 0.2), emit=2.5)
+    for x, col in ((-3.5, (1.0, 0.3, 0.7)), (0, (0.3, 0.6, 1.0)), (3.5, (1.0, 0.85, 0.3))):
+        sp = bpy.data.lights.new("Spot", "SPOT")
+        sp.energy, sp.spot_size, sp.color = 1500, math.radians(28), col
+        so = bpy.data.objects.new("Spot", sp)
+        so.location = (x * 0.6, -3, 7)
+        bpy.context.scene.collection.objects.link(so)
+        c = so.constraints.new("TRACK_TO")
+        c.target = empty("spot_t", (x * 0.25, 1.5, 1.0))
+        c.track_axis, c.up_axis = "TRACK_NEGATIVE_Z", "UP_Y"
+    if crowd:
+        for row in range(7):
+            for i in range(26):
+                x = -6.5 + i * 0.5 + rng.uniform(-0.1, 0.1)
+                y = -2.0 - row * 0.6
+                col = rng.choice([(0.9, 0.3, 0.3), (0.3, 0.5, 0.9), (0.95, 0.8, 0.3), (0.4, 0.8, 0.5),
+                                  (0.8, 0.5, 0.9), (0.95, 0.95, 0.95)])
+                ball(0.17, (x, y, 0.95 + rng.uniform(-0.05, 0.08)), col, seg=10)
+                ball(0.11, (x, y, 1.25), SKIN, seg=10)
+
+
+def crowd_bounce(f0, f1):
+    """Make every crowd head/body bob (objects created by stage_set)."""
+    heads = [o for o in bpy.data.objects if o.type == "MESH" and o.location.y < -1.8 and 0.8 < o.location.z < 1.4]
+    for o in heads:
+        base = o.location.copy()
+        ph = rng.randint(0, 6)
+        for f in range(f0 + ph, f1, 7):
+            key(o, f, loc=base)
+            key(o, f + 3, loc=base + Vector((0, 0, 0.12)))
+
+
+def tour_bus(loc, rot_z=0.0, label="WORLD TOUR"):
+    root = empty("bus", loc)
+    root.rotation_euler = (0, 0, rot_z)
+    body = (0.15, 0.15, 0.2)
+    box((10, 2.5, 3.0), (0, 0, 1.9), body, root, bevel=0.15)
+    box((9.2, 0.04, 0.8), (0.2, -1.26, 2.5), (0.25, 0.35, 0.5), root, emit=0.6, bevel=0, rough=0.1)   # windows
+    box((10.02, 0.05, 0.25), (0, -1.27, 1.2), (1.0, 0.3, 0.75), root, emit=2.0, bevel=0)              # stripe
+    text(label, (0.6, -1.3, 1.65), (1.0, 0.85, 0.2), size=0.55, parent=root).data.materials[0] = mat((1.0, 0.85, 0.2), emit=2.0)
+    for x in (-3.5, 3.2):
+        for y in (-1.15, 1.15):
+            cyl(0.5, 0.35, (x, y, 0.5), (0.05, 0.05, 0.05), root, rot=(math.pi / 2, 0, 0))
+    for y in (-0.9, 0.9):
+        ball(0.15, (-5.0, y, 1.0), (1, 1, 0.85), root, emit=4)
+    return root
+
+
+def night(s_sky=(0.04, 0.06, 0.16)):
+    return reset_scene(sky=s_sky, sky_strength=0.7, sun_energy=0.35, sun_angle=(60, 0, 140))
