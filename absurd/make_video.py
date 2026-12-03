@@ -173,6 +173,11 @@ def main():
     ap.add_argument("--no-sfx", action="store_true")
     ap.add_argument("--per-line", action="store_true", help="narrate each line separately (old behaviour)")
     ap.add_argument("--take", default="", help="use an existing narration WAV (with WAV.words.json beside it)")
+    ap.add_argument("--lines-dir", default="", help="pre-made per-line takes: lineN.mp3/.wav + lineN.words.json")
+    ap.add_argument("--polish", action="store_true",
+                    help="cap pauses at 0.3s, vocal chain, ducked bed, -14 LUFS / -1 dBTP, 48 kHz stereo")
+    ap.add_argument("--bed", default="auto", help="background bed audio for --polish ('auto' = generate, 'none')")
+    ap.add_argument("--voice-defaults", action="store_true", help="send no voice settings (ElevenLabs defaults)")
     ap.add_argument("--stability", type=float, default=0.0, help="ElevenLabs stability (v3: 0=creative, 0.5=natural)")
     ap.add_argument("--style", type=float, default=0.0, help="ElevenLabs style exaggeration (v2 models)")
     ap.add_argument("--tempo", type=float, default=1.0, help="speed up narration without changing pitch, e.g. 1.1")
@@ -191,7 +196,7 @@ def main():
     print(f"episode: {title} ({len(lines)} lines)")
 
     narration = os.path.join(work, "narration.wav")
-    if args.tts == "eleven" and not args.per_line:
+    if args.tts == "eleven" and not args.per_line and not args.lines_dir:
         # 1. narration in ONE take (natural flow between lines), then cut into shots
         import eleven
         full_text = " ".join(lines)
@@ -233,22 +238,43 @@ def main():
             h = hashlib.sha1(f"{args.tts}|{ln}|{voice}|{args.model}|{args.speed}".encode()).hexdigest()[:8]
             p = os.path.join(work, f"line{i}_{h}.wav")
             wj = p.replace(".wav", ".words.json")
+            if args.lines_dir:
+                src = next(os.path.join(args.lines_dir, f"line{i}{ext}") for ext in (".wav", ".mp3", ".m4a")
+                           if os.path.exists(os.path.join(args.lines_dir, f"line{i}{ext}")))
+                p = os.path.join(work, f"line{i}_given.wav")
+                subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-ac", "1", "-ar", "48000", p], check=True)
+                wj = p.replace(".wav", ".words.json")
+                with open(wj, "w") as f:
+                    json.dump(json.load(open(os.path.join(args.lines_dir, f"line{i}.words.json"))), f)
             if not os.path.exists(p):
                 if args.tts == "eleven":
                     import eleven
                     ws = eleven.speak(ln, voice, p, previous_text=" ".join(lines[:i - 1])[-300:],
-                                      next_text=lines[i] if i < len(lines) else "", model=args.model)
+                                      next_text=lines[i] if i < len(lines) else "", model=args.model,
+                                      defaults=args.voice_defaults)
                     with open(wj, "w") as f:
                         json.dump(ws, f)
                 else:
                     tts(ln, voice, p, args.speed)
+            ws = json.load(open(wj)) if os.path.exists(wj) else None
+            if args.polish and ws is not None:          # cap pauses inside the line at 0.3 s
+                import audio_post
+                capped = p.replace(".wav", "_capped.wav")
+                ws, _ = audio_post.cap_silence(p, capped, ws)
+                p = capped
             with wave.open(p) as w:
                 durs.append(w.getnframes() / w.getframerate())
-            line_words.append(json.load(open(wj)) if os.path.exists(wj) else None)
+            line_words.append(ws)
             parts.append(p)
-        gaps = [GAP] * (len(lines) - 1) + [TAIL]
+        # with --polish each line keeps <=0.05 s at its edges, so 0.2 s gaps keep every pause <= 0.3 s
+        gaps = [0.2 if args.polish else GAP] * (len(lines) - 1) + [TAIL]
         narration = os.path.join(work, "narration.wav")
         join_audio(parts, gaps, narration)
+        if args.polish:
+            import audio_post
+            raw_narr = narration.replace(".wav", "_raw.wav")
+            os.replace(narration, raw_narr)
+            audio_post.vocal_chain(raw_narr, narration)
         starts, t = [], 0.0
         for d, g in zip(durs, gaps):
             starts.append(t)
@@ -317,10 +343,25 @@ def main():
         audio = os.path.join(work, "mix.wav")
         mix_sfx(narration, items, audio)
         print(f"sound effects: {len(items)}")
+    if args.polish:
+        import audio_post
+        bed = None
+        if args.bed == "auto":
+            bed = os.path.join(work, "bed.wav")
+            if not os.path.exists(bed):
+                import eleven
+                eleven.sound_effect("very subtle warm lo-fi background music bed, soft mellow keys and light "
+                                    "brushed drums, no vocals, seamless loop", bed, seconds=20)
+        elif args.bed != "none":
+            bed = args.bed
+        mastered = os.path.join(work, "master.wav")
+        stats = audio_post.master(audio, narration, bed, mastered)
+        print(f"master: {stats['input_i']} LUFS, true peak {stats['input_tp']} dBTP")
+        audio = mastered
     final = os.path.join(out, "final.mp4")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", silent, "-i", audio, "-vf", vf,
                     "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p",
-                    "-c:a", "aac", "-b:a", "192k", "-shortest", final], check=True)
+                    "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2", "-shortest", final], check=True)
     print(f"done: {final}")
 
 

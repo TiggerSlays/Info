@@ -45,13 +45,15 @@ def _mp3_to_wav(mp3: bytes, wav_path: str, rate: int = 44100):
 
 
 def speak(text: str, voice: str, wav_path: str, previous_text: str = "", next_text: str = "",
-          model: str = "eleven_multilingual_v2", stability: float = 0.55, style: float = 0.0):
+          model: str = "eleven_multilingual_v2", stability: float = 0.55, style: float = 0.0,
+          defaults: bool = False):
     """Narrate `text` to a WAV file. Returns [(word, start_s, end_s), ...] from the API's
     character alignment, so captions match the voice exactly."""
     voice_id = VOICES.get(voice.lower(), voice)
-    body = {"text": text, "model_id": model,
-            "voice_settings": {"stability": stability, "similarity_boost": 0.8, "style": style,
-                               "use_speaker_boost": True}}
+    body = {"text": text, "model_id": model}
+    if not defaults:
+        body["voice_settings"] = {"stability": stability, "similarity_boost": 0.8, "style": style,
+                                  "use_speaker_boost": True}
     if previous_text and model != "eleven_v3":   # v3 doesn't take request context
         body["previous_text"] = previous_text
     if next_text and model != "eleven_v3":
