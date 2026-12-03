@@ -353,6 +353,14 @@ POSES = {
                   "head": (-10, 0, 8)},
     "conduct_b": {"shoulderR": (-60, 20, 0), "elbowR": (-60, 0, 0), "shoulderL": (-150, -20, 0), "elbowL": (-30, 0, 0),
                   "head": (-10, 0, -8)},
+    "guard": {"shoulderR": (-75, 0, -20), "elbowR": (-120, 0, 0), "shoulderL": (-75, 0, 20), "elbowL": (-120, 0, 0),
+              "hipR": (-10, 0, 0), "hipL": (12, 0, 0), "torso": (-6, 0, 0), "head": (6, 0, 0)},
+    "jab_R": {"shoulderR": (-92, 0, 6), "elbowR": (-4, 0, 0), "shoulderL": (-75, 0, 20), "elbowL": (-120, 0, 0),
+              "hipR": (-10, 0, 0), "hipL": (12, 0, 0), "torso": (-10, 0, 18), "head": (8, 0, 0)},
+    "jab_L": {"shoulderL": (-92, 0, -6), "elbowL": (-4, 0, 0), "shoulderR": (-75, 0, -20), "elbowR": (-120, 0, 0),
+              "hipR": (-10, 0, 0), "hipL": (12, 0, 0), "torso": (-10, 0, -18), "head": (8, 0, 0)},
+    "uppercut": {"shoulderR": (-160, 0, 0), "elbowR": (-30, 0, 0), "shoulderL": (-60, 0, 20), "elbowL": (-120, 0, 0),
+                 "torso": (-18, 0, 20), "hipR": (-20, 0, 0), "hipL": (10, 0, 0), "head": (-15, 0, 0)},
     "arms_crossed": {"shoulderR": (-55, 0, -35), "elbowR": (-110, 0, 0), "shoulderL": (-50, 0, 35), "elbowL": (-110, 0, 0),
                      "head": (5, 0, 0)},
 }
@@ -945,3 +953,213 @@ def tour_bus(loc, rot_z=0.0, label="WORLD TOUR"):
 
 def night(s_sky=(0.04, 0.06, 0.16)):
     return reset_scene(sky=s_sky, sky_strength=0.7, sun_energy=0.35, sun_angle=(60, 0, 140))
+
+
+
+# ---------------------------------------------------------------- episode 4 (boxing) props
+def gloves(person, color=(0.85, 0.1, 0.1)):
+    for side in ("R", "L"):
+        ball(0.11, (0, -0.02, -0.02), color, person.hand(side), scale=(1, 1.2, 1.1), rough=0.35)
+        cyl(0.07, 0.08, (0, 0, 0.08), (0.95, 0.95, 0.95), person.hand(side))
+
+
+def punch(person, frame, side="R", hold=3):
+    """Snap a punch so it lands exactly on `frame`, then return to guard."""
+    person.pose(max(1, frame - 3), "guard")
+    person.pose(frame, "jab_" + side)
+    person.pose(frame + hold, "jab_" + side)
+    person.pose(frame + hold + 4, "guard")
+
+
+def pigeon(loc, s=1.0, rot_z=0.0):
+    """A pigeon facing -Y. Returns (root, neck)."""
+    root = empty("pigeon", loc)
+    root.scale = (s, s, s)
+    root.rotation_euler = (0, 0, rot_z)
+    grey, dark = (0.55, 0.57, 0.62), (0.35, 0.36, 0.42)
+    ball(0.13, (0, 0.02, 0.16), grey, root, scale=(0.85, 1.4, 0.85))
+    for side in (-1, 1):
+        ball(0.09, (side * 0.09, 0.05, 0.17), dark, root, scale=(0.4, 1.4, 0.7))          # wings
+        cyl(0.012, 0.08, (side * 0.04, 0.0, 0.04), (0.9, 0.45, 0.45), root)
+    cone(0.07, 0.01, 0.12, (0, 0.2, 0.17), dark, root, rot=(math.radians(-80), 0, 0))     # tail
+    neck = empty("pigeon_neck", (0, -0.1, 0.24), root)
+    ball(0.07, (0, -0.01, 0.02), (0.35, 0.55, 0.5), neck, scale=(1, 1, 1.1), rough=0.3)  # shiny neck
+    ball(0.065, (0, -0.03, 0.1), grey, neck)
+    cone(0.018, 0.0, 0.05, (0, -0.1, 0.09), (0.85, 0.75, 0.6), neck, rot=(math.pi / 2, 0, 0))
+    for side in (-1, 1):
+        ball(0.017, (side * 0.04, -0.075, 0.115), (0.95, 0.45, 0.1), neck, rough=0.2)      # angry orange eyes
+        ball(0.008, (side * 0.04, -0.09, 0.115), (0.02, 0.02, 0.02), neck)
+        box((0.04, 0.01, 0.008), (side * 0.035, -0.08, 0.145), (0.1, 0.1, 0.1), neck, rot=(0, side * 0.5, 0), bevel=0)
+    return root, neck
+
+
+def turkey(loc, s=1.0, frozen=True):
+    """A roast/frozen turkey. Returns (root, eyes[]) - eyes start hidden-scale for 'comes alive'."""
+    root = empty("turkey", loc)
+    root.scale = (s, s, s)
+    col = (0.93, 0.85, 0.78) if frozen else (0.8, 0.5, 0.25)
+    ball(0.25, (0, 0, 0.22), col, root, scale=(1.1, 1.3, 0.85), rough=0.3 if frozen else 0.6)
+    for side in (-1, 1):
+        ball(0.1, (side * 0.2, -0.22, 0.2), col, root, scale=(0.8, 1.6, 0.8))
+        ball(0.05, (side * 0.24, -0.38, 0.2), (0.97, 0.95, 0.9), root)
+    eyes = []
+    for side in (-1, 1):
+        e = ball(0.05, (side * 0.08, -0.3, 0.3), (1, 1, 1), root, rough=0.3)
+        ball(0.022, (0, -0.04, 0), (0.03, 0.03, 0.03), e)
+        eyes.append(e)
+    return root, eyes
+
+
+def traffic_cone(loc, s=1.0):
+    root = empty("cone", loc)
+    root.scale = (s, s, s)
+    box((0.5, 0.5, 0.05), (0, 0, 0.025), (0.95, 0.4, 0.05), root, bevel=0.01)
+    cone(0.2, 0.04, 0.75, (0, 0, 0.42), (0.98, 0.45, 0.05), root)
+    cyl(0.135, 0.1, (0, 0, 0.42), (0.97, 0.97, 0.97), root)
+    googly_eyes(root, (0, -0.15, 0.55), spacing=0.06, r=0.045)
+    return root
+
+
+def shopping_cart(loc, rot_z=0.0):
+    root = empty("cart", loc)
+    root.rotation_euler = (0, 0, rot_z)
+    metal = (0.75, 0.77, 0.8)
+    box((0.55, 0.85, 0.45), (0, 0, 0.75), metal, root, bevel=0.01, metal=0.7, rough=0.3)
+    box((0.5, 0.8, 0.02), (0, 0, 0.55), (0.6, 0.62, 0.65), root, bevel=0)
+    cyl(0.02, 0.6, (0, 0.5, 1.0), (0.85, 0.15, 0.15), root, rot=(0, math.pi / 2, 0))
+    for x in (-0.22, 0.22):
+        for y in (-0.35, 0.35):
+            cyl(0.05, 0.03, (x, y, 0.05), (0.1, 0.1, 0.1), root, rot=(0, math.pi / 2, 0))
+            cyl(0.012, 0.5, (x, y, 0.3), metal, root, metal=0.7)
+    return root
+
+
+def parking_set():
+    box((200, 200, 0.2), (0, 0, -0.1), (0.3, 0.3, 0.32), bevel=0)
+    for x in range(-12, 13, 3):
+        box((0.12, 5, 0.01), (x, 2, 0.002), (0.95, 0.95, 0.9), bevel=0)
+    box((26, 1, 6), (0, 12, 3), (0.85, 0.78, 0.62), bevel=0.05)                               # store
+    box((10, 0.2, 1.2), (0, 11.4, 5.0), (0.85, 0.15, 0.15), bevel=0.02)
+    text("GROCERY", (0, 11.25, 5.0), (1, 1, 1), size=0.9).data.materials[0] = mat((1, 1, 1), emit=1.5)
+    box((5, 0.1, 2.8), (0, 11.45, 1.4), (0.5, 0.7, 0.85), rough=0.1, bevel=0)                  # doors
+    for x in (-9, 9):
+        cyl(0.12, 6, (x, 6, 3), (0.4, 0.4, 0.42))
+        box((1.2, 0.4, 0.2), (x, 6, 6), (0.95, 0.95, 0.8), emit=1.0)
+
+
+def living_set():
+    floor = box((14, 14, 0.2), (0, 0, -0.1), (0.5, 0.36, 0.25), bevel=0)
+    floor.data.materials[0] = noise_mat((0.5, 0.36, 0.25), (0.42, 0.3, 0.2), scale=1.5)
+    box((14, 0.2, 9), (0, 3.5, 4.5), (0.85, 0.78, 0.65), bevel=0)
+    box((0.2, 14, 9), (-4, 0, 4.5), (0.8, 0.73, 0.6), bevel=0)
+    lamp = bpy.data.lights.new("Lamp", "POINT")
+    lamp.energy, lamp.color = 150, (1.0, 0.85, 0.65)
+    lo = bpy.data.objects.new("Lamp", lamp)
+    lo.location = (1.5, 1.0, 2.6)
+    bpy.context.scene.collection.objects.link(lo)
+
+
+def tv(loc, rot_z=0.0, label="BOXING"):
+    root = empty("tv", loc)
+    root.rotation_euler = (0, 0, rot_z)
+    box((1.2, 0.5, 0.55), (0, 0, 0.275), (0.35, 0.25, 0.18), root, bevel=0.02)                # stand
+    box((1.5, 0.08, 0.9), (0, 0, 1.05), (0.05, 0.05, 0.06), root, bevel=0.02)
+    box((1.38, 0.02, 0.8), (0, -0.045, 1.05), (0.25, 0.5, 0.85), root, emit=1.6, bevel=0)
+    text(label, (0, -0.06, 1.05), (1, 1, 1), size=0.16, parent=root).data.materials[0] = mat((1, 1, 1), emit=2.0)
+    return root
+
+
+def dark_kitchen():
+    reset_scene(sky=(0.12, 0.14, 0.25), sky_strength=0.6, sun_energy=0.05)
+    kitchen_set(table=False)
+    for o in list(bpy.data.objects):
+        if o.type == "LIGHT" and o.name.startswith("Ceiling"):
+            o.data.energy = 0
+    bulb = bpy.data.lights.new("Bulb", "POINT")
+    bulb.energy, bulb.color = 700, (1.0, 0.85, 0.6)
+    bo = bpy.data.objects.new("Bulb", bulb)
+    bo.location = (0, 0.6, 3.2)
+    bpy.context.scene.collection.objects.link(bo)
+    cyl(0.01, 1.6, (0, 0.6, 4.0), (0.1, 0.1, 0.1))
+    ball(0.07, (0, 0.6, 3.2), (1, 0.9, 0.7), emit=6)
+
+
+def wedding_set():
+    reset_scene(sky=(0.85, 0.8, 0.75), sun_energy=1.6)
+    floor = box((40, 40, 0.2), (0, 0, -0.1), (0.9, 0.88, 0.84), bevel=0)
+    box((1.4, 14, 0.01), (0, 1, 0.005), (0.75, 0.1, 0.15), bevel=0)                           # aisle
+    box((16, 0.2, 9), (0, 8.5, 4.5), (0.95, 0.93, 0.9), bevel=0)
+    for side in (-1, 1):
+        for row in range(6):
+            for k in range(3):
+                x = side * (1.3 + k * 0.7)
+                y = -2 + row * 1.2
+                box((0.5, 0.5, 0.06), (x, y, 0.5), (0.98, 0.98, 0.98), bevel=0.01)
+                box((0.5, 0.06, 0.6), (x, y + 0.25, 0.8), (0.98, 0.98, 0.98), bevel=0.01)
+    torus(1.6, 0.12, (0, 6.5, 1.6), (0.97, 0.97, 0.95), rot=(math.pi / 2, 0, 0))              # arch
+    for k in range(14):
+        ang = math.pi * k / 13
+        ball(0.17, (1.6 * math.cos(ang), 6.4, 1.6 + 1.6 * math.sin(ang)),
+             rng.choice([(1, 0.6, 0.7), (1, 1, 1), (0.95, 0.35, 0.45)]), seg=12)
+
+
+def wedding_cake(loc):
+    root = empty("cake", loc)
+    for k, r in enumerate((0.4, 0.3, 0.2)):
+        cyl(r, 0.25, (0, 0, 0.125 + k * 0.25), (0.98, 0.96, 0.92), root)
+        torus(r, 0.025, (0, 0, k * 0.25 + 0.01), (1, 0.75, 0.8), root)
+    return root
+
+
+def bride(loc, rot_z=0.0):
+    p = Person(name="bride", shirt=(0.98, 0.98, 0.98), pants=(0.98, 0.98, 0.98), hair=(0.6, 0.4, 0.2), loc=loc)
+    p.root.rotation_euler = (0, 0, rot_z)
+    cone(0.45, 0.2, 0.95, (0, 0, -0.5), (0.98, 0.98, 0.98), p.torso)                          # dress
+    return p
+
+
+def groom(loc, rot_z=0.0):
+    p = Person(name="groom", shirt=(0.08, 0.08, 0.1), pants=(0.08, 0.08, 0.1), hair=(0.1, 0.07, 0.05), loc=loc)
+    p.root.rotation_euler = (0, 0, rot_z)
+    return p
+
+
+def tiny_belt(parent, loc=(0, 0, 0), s=1.0):
+    root = empty("belt", loc, parent)
+    root.scale = (s, s, s)
+    box((0.3, 0.02, 0.07), (0, 0, 0), (0.15, 0.1, 0.05), root, bevel=0.005)
+    box((0.12, 0.03, 0.1), (0, -0.01, 0), (0.95, 0.75, 0.2), root, bevel=0.01, metal=0.9, rough=0.25)
+    return root
+
+
+def tux_on_pigeon(pigeon_root):
+    box((0.2, 0.3, 0.16), (0, 0.0, 0.17), (0.05, 0.05, 0.06), pigeon_root, bevel=0.04)
+    box((0.05, 0.02, 0.1), (0, -0.155, 0.2), (0.98, 0.98, 0.98), pigeon_root, bevel=0)
+    box((0.06, 0.02, 0.025), (0, -0.165, 0.25), (0.05, 0.05, 0.06), pigeon_root, bevel=0.005)   # bow tie
+
+
+def ring_box(parent, loc=(0, 0, 0), s=1.0):
+    root = empty("ringbox", loc, parent)
+    root.scale = (s, s, s)
+    box((0.08, 0.08, 0.05), (0, 0, 0.025), (0.6, 0.05, 0.1), root, bevel=0.01)
+    torus(0.018, 0.005, (0, 0, 0.065), (0.95, 0.8, 0.3), root, rot=(math.pi / 2, 0, 0), metal=0.9, rough=0.2)
+    return root
+
+
+def stars_orbit(center, f0, f1, r=0.35, n=4):
+    for k in range(n):
+        st = text("\u2605", center, (1.0, 0.85, 0.2), size=0.18)
+        st.data.materials[0] = mat((1.0, 0.85, 0.2), emit=1.5)
+        for f in range(f0, f1 + 1, 3):
+            ang = (f - f0) * 0.25 + k * 2 * math.pi / n
+            key(st, f, loc=(center[0] + r * math.cos(ang), center[1] + r * math.sin(ang) * 0.5, center[2]))
+
+
+def jump_rope(person, f0, f1, period=8):
+    rope = torus(0.55, 0.012, (0, 0, 0.9), (0.15, 0.15, 0.15), person.root, rot=(0, math.pi / 2, 0))
+    f = f0
+    while f <= f1:
+        k = (f - f0) / period
+        key(rope, f, rot=(k * 2 * math.pi, math.pi / 2, 0))
+        f += 2
+    return rope

@@ -289,6 +289,17 @@ def main():
         edge = end_f
     print("narration:", f"{t:.1f}s", "shots (frames):", frames)
 
+    # word timings per shot (frame numbers inside the shot) so shots can sync action to words
+    shot_words = []
+    for i in range(len(lines)):
+        s0 = sum(frames[:i]) / FPS
+        lw = line_words[i] or []
+        shot_words.append([(w, max(1, int(round((starts[i] + a - s0) * FPS)) + 1)) for w, a, b in lw])
+    sw_path = os.path.join(work, "shot_words.json")
+    with open(sw_path, "w") as f:
+        json.dump(shot_words, f)
+    os.environ["SHOT_WORDS"] = sw_path
+
     # 2. render shots
     wanted = {int(x) for x in args.shots.split(",") if x} or set(range(1, len(lines) + 1))
     shot_paths = [os.path.join(work, f"shot{i}_{frames[i - 1]}f_{height}.mp4") for i in range(1, len(lines) + 1)]

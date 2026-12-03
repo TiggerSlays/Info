@@ -19,7 +19,16 @@ height = int(args[5]) if len(args) > 5 else 1280
 spec = importlib.util.spec_from_file_location("episode", ep_file)
 episode = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(episode)
-getattr(episode, f"shot_{shot_no}")(frames)
+import inspect
+import json
+shot_fn = getattr(episode, f"shot_{shot_no}")
+if len(inspect.signature(shot_fn).parameters) >= 2:
+    words = []
+    if os.environ.get("SHOT_WORDS") and os.path.exists(os.environ["SHOT_WORDS"]):
+        words = json.load(open(os.environ["SHOT_WORDS"]))[shot_no - 1]
+    shot_fn(frames, words)        # words: [(word, frame), ...] for this shot
+else:
+    shot_fn(frames)
 
 s = bpy.context.scene
 if os.environ.get("QUALITY", "fast") == "fast":
