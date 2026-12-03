@@ -322,6 +322,25 @@ POSES = {
               "head": (0, 10, 0)},
     "point": {"shoulderR": (-90, 0, 0), "elbowR": (0, 0, 0), "head": (-5, 0, 10)},
     "nod": {"head": (15, 0, 0), "shoulderR": (0, 4, 0), "shoulderL": (0, -4, 0)},
+    "eat": {"shoulderR": (-70, 0, 34), "elbowR": (-88, 0, 0), "shoulderL": (-62, 0, -34), "elbowL": (-85, 0, 0),
+            "head": (-5, 0, 0)},
+    "eat_b": {"shoulderR": (-62, 0, 34), "elbowR": (-96, 0, 0), "shoulderL": (-70, 0, -34), "elbowL": (-80, 0, 0),
+              "head": (6, 0, 0)},
+    "crouch_eat": {"hipR": (-80, 0, -10), "hipL": (-80, 0, 10), "kneeR": (120, 0, 0), "kneeL": (120, 0, 0),
+                   "torso": (-10, 0, 0), "shoulderR": (-70, 0, 34), "elbowR": (-88, 0, 0),
+                   "shoulderL": (-62, 0, -34), "elbowL": (-85, 0, 0), "_pelvis_z": 0.55},
+    "crouch_eat_b": {"hipR": (-80, 0, -10), "hipL": (-80, 0, 10), "kneeR": (120, 0, 0), "kneeL": (120, 0, 0),
+                     "torso": (-6, 0, 0), "shoulderR": (-62, 0, 34), "elbowR": (-96, 0, 0),
+                     "shoulderL": (-70, 0, -34), "elbowL": (-80, 0, 0), "head": (6, 0, 0), "_pelvis_z": 0.55},
+    "slap": {"shoulderR": (-95, 0, 10), "elbowR": (-10, 0, 0), "torso": (-10, 0, 10), "head": (10, 0, 0)},
+    "thumbs_up": {"shoulderR": (-70, 0, -10), "elbowR": (-95, 0, 0), "head": (0, 0, 0)},
+    "pat_belly": {"shoulderR": (-35, 0, -20), "elbowR": (-70, 0, 0), "shoulderL": (-35, 0, 20), "elbowL": (-70, 0, 0),
+                  "torso": (8, 0, 0), "head": (-12, 0, 0)},
+    "pat_belly_b": {"shoulderR": (-25, 0, -20), "elbowR": (-60, 0, 0), "shoulderL": (-45, 0, 20), "elbowL": (-80, 0, 0),
+                    "torso": (10, 0, 0), "head": (-14, 0, 0)},
+    "handshake": {"shoulderR": (-70, 0, -15), "elbowR": (-20, 0, 0), "torso": (-8, 0, 0)},
+    "kick_a": {"hipR": (-40, 0, 0), "hipL": (30, 0, 0), "kneeR": (30, 0, 0), "kneeL": (60, 0, 0)},
+    "kick_b": {"hipR": (30, 0, 0), "hipL": (-40, 0, 0), "kneeR": (60, 0, 0), "kneeL": (30, 0, 0)},
 }
 
 
@@ -483,17 +502,18 @@ def backyard_set():
     tree((7, 2.5, 0), 0.9)
 
 
-def kitchen_set():
+def kitchen_set(table=True):
     ground((0.86, 0.8, 0.7), size=20)                                         # floor
-    box((14, 0.2, 5), (0, 3.5, 2.5), (0.94, 0.92, 0.86), bevel=0)            # back wall
-    box((0.2, 10, 5), (-5, -1, 2.5), (0.9, 0.88, 0.82), bevel=0)             # side wall
+    box((14, 0.2, 9), (0, 3.5, 4.5), (0.94, 0.92, 0.86), bevel=0)            # back wall
+    box((0.2, 10, 9), (-5, -1, 4.5), (0.9, 0.88, 0.82), bevel=0)             # side wall
     box((6, 0.9, 0.95), (0.5, 2.9, 0.475), (0.35, 0.55, 0.6), bevel=0.02)    # counter
     box((6.1, 1.0, 0.06), (0.5, 2.85, 0.98), (0.92, 0.92, 0.9), bevel=0.01)  # countertop
     box((1.1, 0.9, 2.1), (4.2, 2.9, 1.05), (0.92, 0.94, 0.96), bevel=0.04)   # fridge
-    box((1.8, 1.2, 0.08), (-1.5, 0.3, 0.9), (0.6, 0.42, 0.28), bevel=0.02)   # table top
-    for x in (-2.25, -0.75):
-        for y in (-0.15, 0.75):
-            box((0.07, 0.07, 0.86), (x, y, 0.43), (0.5, 0.35, 0.22))
+    if table:
+        box((1.8, 1.2, 0.08), (-1.5, 0.3, 0.9), (0.6, 0.42, 0.28), bevel=0.02)   # table top
+        for x in (-2.25, -0.75):
+            for y in (-0.15, 0.75):
+                box((0.07, 0.07, 0.86), (x, y, 0.43), (0.5, 0.35, 0.22))
     lamp = bpy.data.lights.new("Ceiling", "POINT")
     lamp.energy = 150
     lo = bpy.data.objects.new("Ceiling", lamp)
@@ -634,3 +654,87 @@ def filing_cabinet(loc):
 
 def dirt_mound(loc, s=1.0):
     return ball(1.2 * s, loc, (0.42, 0.28, 0.16), scale=(1.4, 1.0, 0.35), seg=16)
+
+
+# ---------------------------------------------------------------- episode 2 props
+def fridge_open(loc, door_angle=100):
+    """Open fridge facing -Y with a lit interior. Returns (root, shelf_z list)."""
+    root = empty("fridge", loc)
+    white = (0.93, 0.95, 0.97)
+    box((1.1, 0.8, 0.06), (0, 0, 0.03), white, root, bevel=0.01)          # bottom
+    box((1.1, 0.8, 0.06), (0, 0, 2.07), white, root, bevel=0.01)          # top
+    box((0.06, 0.8, 2.1), (-0.52, 0, 1.05), white, root, bevel=0.01)      # sides
+    box((0.06, 0.8, 2.1), (0.52, 0, 1.05), white, root, bevel=0.01)
+    box((1.1, 0.06, 2.1), (0, 0.37, 1.05), (0.85, 0.9, 0.95), root, bevel=0.01, emit=0.25)  # back (glow)
+    shelves = [0.55, 1.05, 1.5]
+    for z in shelves:
+        box((0.98, 0.7, 0.025), (0, 0, z), (0.8, 0.9, 0.95), root, bevel=0, rough=0.1)
+    hinge = empty("fridge_hinge", (0.55, -0.4, 0), root)
+    hinge.rotation_euler = (0, 0, math.radians(-door_angle))
+    box((1.1, 0.08, 2.1), (-0.55, -0.04, 1.05), white, hinge, bevel=0.02)
+    box((0.04, 0.05, 0.6), (-1.0, -0.1, 1.2), (0.7, 0.72, 0.75), hinge, bevel=0.01)
+    lamp = bpy.data.lights.new("FridgeLight", "POINT")
+    lamp.energy = 60
+    lamp.color = (0.85, 0.93, 1.0)
+    lo = bpy.data.objects.new("FridgeLight", lamp)
+    lo.parent = root
+    lo.location = (0, 0.1, 1.8)
+    bpy.context.scene.collection.objects.link(lo)
+    return root, shelves
+
+
+def takeout_box(loc, parent=None, s=1.0):
+    root = empty("takeout", loc, parent)
+    root.scale = (s, s, s)
+    box((0.2, 0.16, 0.16), (0, 0, 0.08), (0.97, 0.96, 0.92), root, bevel=0.01)
+    box((0.21, 0.165, 0.03), (0, 0, 0.17), (0.97, 0.96, 0.92), root, bevel=0.005)
+    box((0.08, 0.005, 0.08), (0, -0.083, 0.09), (0.85, 0.15, 0.15), root, bevel=0)   # red logo
+    torus(0.07, 0.006, (0, 0, 0.2), (0.6, 0.6, 0.62), root, rot=(math.pi / 2, 0, 0), metal=0.8, rough=0.3)
+    return root
+
+
+def sticky_note(loc, parent=None, label="DO NOT\nEAT", rot=(0, 0, 0)):
+    root = empty("note", loc, parent)
+    root.rotation_euler = rot
+    box((0.12, 0.004, 0.12), (0, 0, 0), (1.0, 0.88, 0.25), root, bevel=0)
+    text(label, (0, -0.004, 0), (0.1, 0.1, 0.12), size=0.032, parent=root, extrude=0.001)
+    return root
+
+
+def safe(loc, parent=None, s=1.0):
+    root = empty("safe", loc, parent)
+    root.scale = (s, s, s)
+    box((0.6, 0.55, 0.6), (0, 0, 0.3), (0.22, 0.24, 0.27), root, bevel=0.03, metal=0.5, rough=0.4)
+    box((0.5, 0.02, 0.5), (0, -0.28, 0.3), (0.28, 0.3, 0.33), root, bevel=0.01, metal=0.5, rough=0.4)
+    cyl(0.07, 0.04, (0.08, -0.3, 0.35), (0.75, 0.75, 0.78), root, rot=(math.pi / 2, 0, 0), metal=0.9, rough=0.25)
+    box((0.03, 0.05, 0.18), (-0.15, -0.31, 0.3), (0.75, 0.75, 0.78), root, bevel=0.01, metal=0.9, rough=0.25)
+    return root
+
+
+def police_hat(parent, loc=(0, 0, 0), s=1.0):
+    root = empty("hat", loc, parent)
+    root.scale = (s, s, s)
+    navy = (0.08, 0.12, 0.28)
+    cyl(0.11, 0.07, (0, 0, 0.035), navy, root)
+    cyl(0.13, 0.02, (0, 0, 0.075), navy, root)
+    box((0.14, 0.09, 0.012), (0, -0.1, 0.0), (0.05, 0.05, 0.06), root, bevel=0.005)   # visor
+    ball(0.025, (0, -0.105, 0.04), (0.95, 0.78, 0.2), root, scale=(1, 0.4, 1), metal=0.8, rough=0.3)
+    return root
+
+
+def rent_check(loc, parent=None, rot=(0, 0, 0)):
+    root = empty("check", loc, parent)
+    root.rotation_euler = rot
+    box((0.5, 0.006, 0.22), (0, 0, 0), (0.86, 0.95, 0.86), root, bevel=0)
+    text("RENT  $1,200", (0, -0.005, 0.03), (0.1, 0.25, 0.12), size=0.055, parent=root, extrude=0.001)
+    box((0.3, 0.008, 0.008), (0.05, -0.005, -0.06), (0.1, 0.1, 0.12), root, bevel=0)
+    return root
+
+
+def belly(person, color, size=0.42):
+    """A cube belly for a person who just swallowed a safe."""
+    return box((size, size * 0.9, size), (0, -0.2, 0.18), color, person.torso, bevel=0.05)
+
+
+def hoodie_on_goose(goose_root, color):
+    ball(0.37, (0, 0.02, 0.58), color, goose_root, scale=(0.84, 1.15, 0.78))
