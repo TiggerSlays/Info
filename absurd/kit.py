@@ -2182,3 +2182,294 @@ def cut(cam, tgt, frame, cam_loc, tgt_loc, lens=None):
         cam.data.keyframe_insert("lens", frame=frame - 1)
         cam.data.lens = lens
         cam.data.keyframe_insert("lens", frame=frame)
+
+
+# ---------------------------------------------------------------- episode 9 (Dad's last wish): cemetery
+CREAM = (0.98, 0.96, 0.9)
+SOUR = (0.96, 0.97, 0.9)
+CONCRETE = (0.6, 0.6, 0.6)
+DIRT = (0.36, 0.24, 0.14)
+STONE = (0.62, 0.63, 0.66)
+HOLE_X, HOLE_Y, HOLE_D = 0.45, 1.05, 1.2         # half-width, half-length, depth of Dad's grave
+
+
+def headstone(loc, label="", sub="", s=1.0, rot_z=0.0, color=STONE):
+    root = empty("headstone", loc)
+    root.rotation_euler = (0, 0, rot_z)
+    root.scale = (s, s, s)
+    box((0.7, 0.16, 0.75), (0, 0, 0.375), color, root, bevel=0.02)
+    cyl(0.35, 0.155, (0, 0, 0.75), color, root, rot=(math.pi / 2, 0, 0), verts=32)
+    box((0.85, 0.3, 0.12), (0, 0, 0.06), tuple(c * 0.85 for c in color), root, bevel=0.01)
+    if label:
+        t = text(label, (0, -0.085, 0.72), (0.2, 0.2, 0.22), size=0.2, parent=root, extrude=0.008)
+        t.location = (0, -0.085, 0.72)
+    if sub:
+        t = text(sub, (0, -0.085, 0.38), (0.2, 0.2, 0.22), size=0.1, parent=root, extrude=0.006)
+        t.location = (0, -0.085, 0.38)
+    return root
+
+
+def fill(level, color=CREAM, dollops=True, name="cream"):
+    """What's in the grave. Returns the root empty: its z is the fill's top surface (animate it)."""
+    root = empty(name, (0, 0, level))
+    box((HOLE_X * 2 - 0.02, HOLE_Y * 2 - 0.02, 1.4), (0, 0, -0.7), color, root, bevel=0.0, rough=0.35)
+    if dollops:
+        r = random.Random(11)
+        for _ in range(24):
+            x, y = r.uniform(-HOLE_X + 0.08, HOLE_X - 0.08), r.uniform(-HOLE_Y + 0.08, HOLE_Y - 0.08)
+            ball(r.uniform(0.06, 0.11), (x, y, -0.02), color, root, scale=(1, 1, r.uniform(0.4, 0.7)), seg=12,
+                 rough=0.35)
+            if r.random() < 0.4:
+                cone(0.05, 0.0, 0.08, (x, y, 0.04), color, root)          # whipped peaks
+    return root
+
+
+def coffin(loc, open_lid=False, parent=None):
+    root = empty("coffin", loc, parent)
+    wood, trim = (0.36, 0.2, 0.1), (0.85, 0.68, 0.3)
+    box((0.7, 1.9, 0.08), (0, 0, 0.04), wood, root, bevel=0.01)
+    for x in (-0.33, 0.33):
+        box((0.06, 1.9, 0.42), (x, 0, 0.25), wood, root, bevel=0.01)
+    for y in (-0.92, 0.92):
+        box((0.7, 0.06, 0.42), (0, y, 0.25), wood, root, bevel=0.01)
+    if not open_lid:
+        box((0.74, 1.94, 0.07), (0, 0, 0.49), wood, root, bevel=0.015)
+        for y in (-0.6, 0.6):
+            box((0.12, 0.04, 0.03), (0.37, y, 0.3), trim, root, bevel=0.005, metal=0.8, rough=0.3)
+    return root
+
+
+def cemetery_set(time="day", fill_level=None, fill_color=CREAM, coffin_in=True):
+    """Dad's open grave at the origin (long axis along Y), headstone at +Y, other graves around.
+    time: day | night | sunset. Returns dict(fill=root or None, stone=headstone, light=extra light)."""
+    if time == "night":
+        reset_scene(sky=(0.05, 0.07, 0.18), sky_strength=0.9, sun_energy=0.6, sun_angle=(55, 0, 150))
+        moon((-14, 40, 16), r=3.0)
+    elif time == "sunset":
+        reset_scene(sky=(0.98, 0.55, 0.35), sky_strength=0.8, sun_energy=2.4, sun_angle=(78, 0, -120))
+    else:
+        reset_scene(sky=(0.5, 0.7, 0.96), sky_strength=0.75, sun_energy=2.5, sun_angle=(48, 0, 30))
+    grass = (0.36, 0.6, 0.3) if time != "night" else (0.2, 0.32, 0.2)
+    gm = noise_mat(grass, tuple(c * 0.8 for c in grass), scale=0.35)
+    S = 40
+    for (cx, cy, sx, sy) in (((-HOLE_X - S) / 2, 0, S - HOLE_X, S * 2),                  # ground with a hole
+                             ((HOLE_X + S) / 2, 0, S - HOLE_X, S * 2),
+                             (0, (HOLE_Y + S) / 2, HOLE_X * 2, S - HOLE_Y),
+                             (0, (-HOLE_Y - S) / 2, HOLE_X * 2, S - HOLE_Y)):
+        g = box((sx, sy, 0.2), (cx, cy, -0.1), grass, bevel=0)
+        g.data.materials[0] = gm
+    dm = noise_mat(DIRT, tuple(c * 0.7 for c in DIRT), scale=3.0)
+    for (loc, size) in (((-HOLE_X - 0.05, 0, -HOLE_D / 2), (0.1, HOLE_Y * 2 + 0.2, HOLE_D)),
+                        ((HOLE_X + 0.05, 0, -HOLE_D / 2), (0.1, HOLE_Y * 2 + 0.2, HOLE_D)),
+                        ((0, HOLE_Y + 0.05, -HOLE_D / 2), (HOLE_X * 2, 0.1, HOLE_D)),
+                        ((0, -HOLE_Y - 0.05, -HOLE_D / 2), (HOLE_X * 2, 0.1, HOLE_D)),
+                        ((0, 0, -HOLE_D - 0.05), (HOLE_X * 2 + 0.2, HOLE_Y * 2 + 0.2, 0.1))):
+        b = box(size, loc, DIRT, bevel=0)
+        b.data.materials[0] = dm
+    if coffin_in:
+        coffin((0, 0, -HOLE_D))
+    m = dirt_mound((2.1, 0.6, 0), 0.6)
+    m.data.materials[0] = dm
+    stone = headstone((0, HOLE_Y + 0.35, 0), "DAD", "HE LOVED\nCREAM", s=1.15)
+    r = random.Random(5)
+    for gx in (-3.2, -1.8, 1.8, 3.2):
+        for gy in (1.4, 4.0, 6.6):
+            if abs(gx) < 2 and gy < 2:
+                continue
+            headstone((gx + r.uniform(-0.2, 0.2), gy, 0), s=r.uniform(0.75, 1.0), rot_z=r.uniform(-0.12, 0.12),
+                      color=tuple(c * r.uniform(0.85, 1.05) for c in STONE))
+    for x in range(-9, 10):                                                 # wrought-iron fence
+        cyl(0.02, 1.3, (x * 0.5, 8.6, 0.65), (0.06, 0.06, 0.07), metal=0.5, rough=0.4, verts=8)
+        cone(0.04, 0.0, 0.1, (x * 0.5, 8.6, 1.35), (0.06, 0.06, 0.07), metal=0.5)
+    for z in (0.25, 1.1):
+        box((9.5, 0.03, 0.04), (0, 8.6, z), (0.06, 0.06, 0.07), bevel=0, metal=0.5)
+    for (tx, ty, ts) in ((-5.5, 7, 1.3), (5.0, 9.5, 1.5), (-7.5, 1.5, 1.1), (7.5, 3.0, 1.2), (-4.5, -6, 1.2),
+                         (5, -6.5, 1.3)):
+        tree((tx, ty, 0), ts)
+    light = None
+    if time == "night":
+        light = _glow_light("night_fill", (1.5, -2.5, 3.0), (0.65, 0.75, 1.0), 260.0, radius=1.5)
+    f = fill(fill_level, fill_color) if fill_level is not None else None
+    return {"fill": f, "stone": stone, "light": light}
+
+
+def cream_can(loc, rot=(0, 0, 0), parent=None, s=1.0):
+    """Whipped-cream can, nozzle along local -Z (held upside down). Returns (root, nozzle_tip empty)."""
+    root = empty("can", loc, parent)
+    root.rotation_euler = rot
+    root.scale = (s, s, s)
+    cyl(0.05, 0.22, (0, 0, 0), (0.85, 0.86, 0.9), root, metal=0.7, rough=0.3)
+    cyl(0.052, 0.1, (0, 0, 0.02), (0.85, 0.15, 0.2), root)                   # label
+    cyl(0.053, 0.03, (0, 0, -0.02), (0.15, 0.3, 0.75), root)
+    cone(0.05, 0.02, 0.05, (0, 0, -0.135), (0.9, 0.9, 0.92), root, rot=(math.pi, 0, 0))
+    cone(0.018, 0.008, 0.06, (0, 0, -0.19), (0.95, 0.95, 0.95), root, rot=(math.pi, 0, 0))
+    tip = empty("can_tip", (0, 0, -0.22), root)
+    return root, tip
+
+
+def stream(p0, p1, r=0.025, color=CREAM, name="stream"):
+    """A straight liquid stream from p0 to p1 (a cylinder). Returns the object."""
+    p0, p1 = Vector(p0), Vector(p1)
+    d = p1 - p0
+    o = cyl(r, d.length, (p0 + p1) / 2, color, rough=0.3, verts=12)
+    o.rotation_euler = d.to_track_quat("Z", "Y").to_euler()
+    o.name = name
+    return o
+
+
+def sour_bucket(loc, rot=(0, 0, 0), parent=None):
+    root = empty("bucket", loc, parent)
+    root.rotation_euler = rot
+    cone(0.16, 0.19, 0.3, (0, 0, 0), (0.97, 0.97, 0.95), root)
+    cyl(0.19, 0.12, (0, 0, 0.02), (0.25, 0.65, 0.3), root)
+    t = text("SOUR\nCREAM", (0, -0.2, 0.02), (1, 1, 1), size=0.055, parent=root, extrude=0.002)
+    t.location = (0, -0.195, 0.02)
+    cyl(0.17, 0.02, (0, 0, 0.14), SOUR, root)
+    return root
+
+
+def chip_bag(parent=None, loc=(0, 0, 0), rot=(0, 0, 0)):
+    root = empty("chips", loc, parent)
+    root.rotation_euler = rot
+    box((0.2, 0.08, 0.28), (0, 0, 0), (0.95, 0.75, 0.1), root, bevel=0.03)
+    box((0.2, 0.02, 0.03), (0, 0, 0.15), (0.95, 0.75, 0.1), root, bevel=0.005)
+    ball(0.05, (0, -0.042, 0.02), (0.85, 0.15, 0.15), root, scale=(1.2, 0.2, 1))
+    return root
+
+
+def chip(parent=None, loc=(0, 0, 0)):
+    return ball(0.04, loc, (0.95, 0.8, 0.35), parent, scale=(1.2, 0.25, 1.0), seg=10)
+
+
+def guard_gear(person):
+    """Hi-vis vest + cap on a person. Returns the vest root."""
+    root = empty("vest", (0, 0, 0), person.torso)
+    hv = (0.85, 0.95, 0.1)
+    box((0.48, 0.28, 0.44), (0, 0, 0.36), hv, root, bevel=0.06)
+    for z in (0.26, 0.42):
+        box((0.485, 0.285, 0.035), (0, 0, z), (0.85, 0.86, 0.9), root, bevel=0.01, metal=0.6, rough=0.25)
+    t = text("SECURITY", (0, 0.145, 0.52), (0.05, 0.05, 0.05), size=0.06, parent=root, extrude=0.002)
+    t.location, t.rotation_euler = (0, 0.145, 0.53), (math.pi / 2, 0, math.pi)
+    police_hat(person.head, (0, 0.0, 0.29), s=1.35)
+    return root
+
+
+def mustache(person):
+    root = empty("stache", (0.02, -0.18, 0.075), person.head)
+    root.rotation_euler = (0, 0.25, 0)                                        # crooked
+    for side in (-1, 1):
+        ball(0.045, (side * 0.04, 0, 0), (0.12, 0.08, 0.05), root, scale=(1.2, 0.5, 0.5), seg=12)
+    return root
+
+
+def cream_face(person, n=5, seed=2):
+    r = random.Random(seed)
+    for _ in range(n):
+        a = r.uniform(-1.1, 1.1)
+        ball(r.uniform(0.025, 0.04), (0.16 * math.sin(a), -0.16 * math.cos(a), r.uniform(0.0, 0.12)), CREAM,
+             person.head, seg=10)
+
+
+def headlamp(person, on=True):
+    torus(0.175, 0.015, (0, 0.0, 0.2), (0.15, 0.15, 0.15), person.head, rot=(0.15, 0, 0))
+    cyl(0.03, 0.03, (0, -0.18, 0.21), (1.0, 0.95, 0.75), person.head, rot=(math.pi / 2, 0, 0), emit=8 if on else 0)
+    ld = bpy.data.lights.new("headlamp", "SPOT")
+    ld.energy, ld.spot_size, ld.color = 120.0, math.radians(45), (1.0, 0.95, 0.8)
+    lo = bpy.data.objects.new("headlamp", ld)
+    bpy.context.scene.collection.objects.link(lo)
+    lo.parent = person.head
+    lo.location = (0, -0.2, 0.21)
+    lo.rotation_euler = (math.radians(130), 0, 0)
+    return lo
+
+
+def flashlight_beam(loc, target, energy=900.0, size=28):
+    ld = bpy.data.lights.new("flash", "SPOT")
+    ld.energy, ld.spot_size, ld.spot_blend = energy, math.radians(size), 0.35
+    ld.color = (1.0, 0.96, 0.85)
+    lo = bpy.data.objects.new("flash", ld)
+    bpy.context.scene.collection.objects.link(lo)
+    lo.location = loc
+    lo.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+    return lo
+
+
+def pillow(loc, parent=None):
+    return ball(0.2, loc, (0.95, 0.95, 0.98), parent, scale=(1.4, 0.8, 0.45))
+
+
+def firehose(parent=None, loc=(0, 0, 0), rot=(0, 0, 0)):
+    """Brass nozzle (add the hose with stream()). Nozzle points along local +Y. Returns (root, tip empty)."""
+    root = empty("hose", loc, parent)
+    root.rotation_euler = rot
+    cyl(0.045, 0.3, (0, 0.05, 0), (0.85, 0.66, 0.26), root, rot=(math.pi / 2, 0, 0), metal=0.8, rough=0.3)
+    cone(0.045, 0.025, 0.12, (0, 0.26, 0), (0.85, 0.66, 0.26), root, rot=(-math.pi / 2, 0, 0), metal=0.8)
+    tip = empty("hose_tip", (0, 0.33, 0), root)
+    return root, tip
+
+
+def mixer_truck(loc, rot_z=0.0):
+    """Cement mixer. Returns (root, drum, chute_tip empty)."""
+    root = empty("mixer", loc)
+    root.rotation_euler = (0, 0, rot_z)
+    red, grey = (0.85, 0.2, 0.15), (0.75, 0.75, 0.78)
+    box((1.6, 1.4, 1.3), (0, 2.3, 1.0), red, root, bevel=0.06)                     # cab
+    box((1.5, 0.05, 0.6), (0, 1.58, 1.35), (0.4, 0.55, 0.7), root, bevel=0, rough=0.2)
+    box((1.7, 4.6, 0.3), (0, 0.4, 0.45), (0.2, 0.2, 0.22), root, bevel=0.02)        # chassis
+    for y in (2.2, 0.0, -1.1):
+        for x in (-0.8, 0.8):
+            cyl(0.42, 0.3, (x, y, 0.42), (0.08, 0.08, 0.08), root, rot=(0, math.pi / 2, 0))
+    drum = empty("drum", (0, -0.2, 1.55), root)
+    drum.rotation_euler = (math.radians(-12), 0, 0)
+    cyl(0.85, 2.4, (0, 0, 0), grey, drum, rot=(math.pi / 2, 0, 0), verts=32, metal=0.4, rough=0.35)
+    for k in range(5):
+        box((0.12, 0.3, 1.75), (0, -1.0 + k * 0.5, 0), red, drum, rot=(0, math.radians(k * 36), 0), bevel=0.01)
+    box((0.35, 1.4, 0.08), (0, -2.1, 0.75), grey, root, rot=(math.radians(-28), 0, 0), bevel=0.01, metal=0.5)
+    tip = empty("chute_tip", (0, -2.7, 0.42), root)
+    return root, drum, tip
+
+
+def flowers(loc, parent=None, seed=1):
+    root = empty("flowers", loc, parent)
+    r = random.Random(seed)
+    for _ in range(7):
+        a, d = r.uniform(0, 6.28), r.uniform(0, 0.08)
+        h = r.uniform(0.18, 0.3)
+        p = (d * math.cos(a), d * math.sin(a), 0)
+        cyl(0.006, h, (p[0], p[1], h / 2), (0.25, 0.55, 0.2), root, verts=6)
+        ball(0.03, (p[0], p[1], h), r.choice([(0.95, 0.3, 0.4), (0.98, 0.85, 0.2), (0.95, 0.95, 0.95)]), root,
+             seg=10)
+    return root
+
+
+def skeleton(loc, parent=None, rot=(0, 0, 0)):
+    """Lying on its back, head toward -Y. Returns root."""
+    root = empty("skeleton", loc, parent)
+    root.rotation_euler = rot
+    bone = (0.93, 0.9, 0.8)
+    ball(0.13, (0, -0.75, 0.1), bone, root, scale=(1, 1.1, 0.95))
+    for side in (-1, 1):
+        ball(0.035, (side * 0.045, -0.82, 0.19), (0.05, 0.04, 0.04), root)
+    box((0.12, 0.05, 0.04), (0, -0.66, 0.15), bone, root, bevel=0.01)                 # jaw
+    for k in range(5):
+        torus(0.13 - k * 0.008, 0.012, (0, -0.48 + k * 0.07, 0.08), bone, root, rot=(math.pi / 2, 0, 0))
+    cyl(0.018, 0.8, (0, -0.15, 0.06), bone, root, rot=(math.pi / 2, 0, 0))             # spine
+    ball(0.1, (0, 0.25, 0.06), bone, root, scale=(1.4, 0.7, 0.5))                      # pelvis
+    for side in (-1, 1):
+        cyl(0.018, 0.45, (side * 0.2, -0.28, 0.05), bone, root, rot=(math.pi / 2, 0, side * 0.1))
+        cyl(0.02, 0.75, (side * 0.09, 0.65, 0.05), bone, root, rot=(math.pi / 2, 0, 0))
+    return root
+
+
+def splat(loc, n, f0, color=CREAM, spread=0.5, seed=4, size=0.05):
+    """Little blobs that burst out from loc at f0."""
+    r = random.Random(seed)
+    for _ in range(n):
+        b = ball(size * r.uniform(0.6, 1.4), loc, color, seg=10)
+        p1 = Vector(loc) + Vector((r.uniform(-1, 1), r.uniform(-1, 1), r.uniform(0.2, 1))) * spread
+        key(b, 1, scale=0.001)
+        key(b, f0 - 1, scale=0.001)
+        fly(b, f0, f0 + 10, loc, p1, arc=spread * 0.6, spin=(0, 0, 0))
+        key(b, f0, scale=1.0)
+        key(b, f0 + 12, scale=1.0)
+        key(b, f0 + 16, scale=0.001)

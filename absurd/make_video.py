@@ -294,10 +294,12 @@ def main():
                 src = next(os.path.join(args.lines_dir, f"line{i}{ext}") for ext in (".wav", ".mp3", ".m4a")
                            if os.path.exists(os.path.join(args.lines_dir, f"line{i}{ext}")))
                 p = os.path.join(work, f"line{i}_given.wav")
-                subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-ac", "1", "-ar", "48000", p], check=True)
+                af = ["-filter:a", f"atempo={args.tempo}"] if args.tempo != 1.0 else []
+                subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, *af, "-ac", "1", "-ar", "48000", p], check=True)
                 wj = p.replace(".wav", ".words.json")
+                given = json.load(open(os.path.join(args.lines_dir, f"line{i}.words.json")))
                 with open(wj, "w") as f:
-                    json.dump(json.load(open(os.path.join(args.lines_dir, f"line{i}.words.json"))), f)
+                    json.dump([[w, a / args.tempo, b / args.tempo] for w, a, b in given], f)
             if not os.path.exists(p):
                 if args.tts == "eleven":
                     import eleven
