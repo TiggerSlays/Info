@@ -1,43 +1,41 @@
-# Episode 004: "Your buddy thinks he can beat a pro boxer"
+# Episode 004: "Your buddy thinks he's undefeated" (boxing)
 
-**Post title:** Send this to the friend who thinks he could beat a pro boxer 🥊
-**Format:** escalation chain (setback → "Genius" → training montage → absurd win → twist) with a loop ending
-**Voice:** Dan (Friendly, Relaxed & Real), `eleven_v4`, one take per line, ElevenLabs defaults; then the polish chain (0.3 s pause cap, vocal chain, ducked bed, -14 LUFS)
-**Length:** about 30–35 s with Dan's pacing
+**Post title:** Send this to the friend who watched ONE boxing video 🥊
+**Format:** escalation that keeps going sideways: every step is more random than the last, recurring characters (the pigeon, the turkey) pay off later, and the ending loops.
+**Voice:** Dan (Friendly, Relaxed & Real), `eleven_v4`, one take per line, ElevenLabs defaults; then the polish chain (0.3 s pause cap, vocal chain, ducked bed, -14 LUFS).
+**Signature bit:** every punch gets a **"Huss!"** in the voiceover, and each punch on screen lands exactly on its "Huss" (synced from ElevenLabs' word timings). "HUSS" shows up as a big yellow caption.
+**Length:** about 35 s
 
 | # | Line (as Dan reads it) | What we see | Sound effects |
 |---|---|---|---|
-| 1 | Your buddy watched one boxing video... and now he thinks he can beat a pro. | Your buddy (red tank top, oversized gloves) shadowboxing on the couch in front of a TV showing a boxing match. Wild, sloppy punches. | Punch whooshes, TV crowd |
-| 2 | So you sign him up for a real fight. | Arena: a boxing ring under spotlights, a crowd all around. The champ (huge, black shorts, gold belt) cracks his neck in the opposite corner. | Arena crowd roar |
-| 3 | [chuckles] Genius. | Deadpan close-up of you in a coach's hoodie, towel on your shoulder, one eyebrow up. | Single cricket |
-| 4 | He gets knocked out by the bell. Not the guy. The fucking bell. | The ring bell swings off its post and bonks your buddy on the head. He spins and falls flat. Little stars circle his head. | Ding-ding, bonk, crowd "ooh" |
-| 5 | So you train him. Raw eggs. Frozen meat. Stairs at five a.m. | Quick montage in one shot: your buddy chugs a glass of raw eggs, punches a hanging slab of frozen meat, then runs up giant stairs into a sunrise. | Gulp, meat thwacks, running feet, rocky-style horn |
-| 6 | He punches the meat so hard it files a lawsuit. | The slab of meat now has googly eyes, a tiny tie and a briefcase, and hands your buddy a paper reading **SUED**. | Paper rustle, gavel bang |
-| 7 | Rematch. And okay... he's actually ready. | Back in the ring. Your buddy, now jacked (bigger arms), stares down the champ. Slow push in. | Heartbeat, crowd hush |
-| 8 | One punch. The champ flies out of the ring... and out of the fucking state. | One uppercut: the champ launches into the sky, flies across the city and past a big road sign: **NOW LEAVING NEVADA**. | Huge punch impact, whistle-flying-away, distant thud |
-| 9 | [laughs] He's the new champion. | Your buddy holds up the gold belt, confetti falling. You give a slow thumbs up. | Crowd explodes, confetti pops |
-| 10 | Now the champ's mom wants a fight. She's undefeated. | A tiny grandma with a grey bun, pink gloves and a belt reading **UNDEFEATED** steps through the ropes and points straight at him. | Record scratch, crowd gasps |
-| 11 | So he goes home and watches one more boxing video. | Back on the couch, your buddy nervously watching boxing on TV, taking notes. (Loops to shot 1.) | TV crowd, nervous gulp |
+| 1 | Your buddy watched one boxing video... and now he thinks he's undefeated. | Your buddy (red tank top, huge gloves) on the couch in front of a TV showing boxing, nodding like he just learned everything. | TV crowd |
+| 2 | So he shadowboxes in the grocery store parking lot. Huss! Huss! Huss! Huss! | Parking lot between shopping carts. He throws four wild jabs, one on each "Huss". | Glove whooshes on every huss, car alarm in the distance |
+| 3 | A pigeon takes that personally. | A pigeon lands on a cart and slowly turns its head to stare at him. Dramatic zoom on the pigeon. | Single coo, dramatic horn sting |
+| 4 | [laughs] The pigeon wins. Split decision. | Your buddy flat on his back on the asphalt. The pigeon stands on his chest holding a tiny gold belt. A referee (a traffic cone with eyes) raises the pigeon's wing. | Bell ding-ding, tiny crowd cheer |
+| 5 | So you train him. Frozen turkey. Three a.m. Huss! Huss! Huss! Huss! | Dark kitchen, one hanging light. A frozen turkey on a string. Four punches, one per "Huss". | Meaty thwacks on each huss, fridge hum |
+| 6 | The turkey comes back to life. And it's left-handed. | The turkey's eyes snap open. It throws a left hook that sends him spinning. | Electric zap, punch impact, cartoon spin |
+| 7 | Genius. | Deadpan close-up of you in a coach's hoodie, holding a stopwatch. | Single cricket |
+| 8 | Now the turkey's his coach. It only speaks Portuguese. | The turkey in a tiny tracksuit with a whistle, yelling at him while he jumps rope. Subtitle bubble: "!!!". | Whistle blows, angry gobbling |
+| 9 | Fight night. He walks into the ring... and it's a fucking wedding. | Arena entrance. He walks out in a robe, but the "ring" is a wedding aisle: chairs, flowers, a wedding cake on a table, the bride and groom turning around. | Wedding organ, record scratch |
+| 10 | Huss! Huss! He knocks out the cake. | Two punches on the two "Huss"es. The wedding cake flies across the room in slow motion. | Two punches, giant splat |
+| 11 | The ring bearer is the pigeon. It's still mad. | The pigeon from line 3 in a tiny tux holding the ring box, staring at him again. | Coo, horn sting (callback) |
+| 12 | So he goes home... and watches one more boxing video. | Back on the couch in front of the TV, nervously taking notes. (Loops to line 1.) | TV crowd, nervous gulp |
 
-## Why this one
+## Why this version works better
 
-- **Relatable:** everyone knows someone who's sure they could fight a pro after one video.
-- **Escalation:** the humiliation (beaten by the bell) leads to a training montage, an over-the-top win, then a scarier opponent nobody expected.
-- **Visual payoffs:** the bell bonk, the meat suing him, the champ flying out of the state, and the undefeated grandma all work with the sound off.
-- **Loop ending:** "one more boxing video" flows straight back into the opening line.
+- **It keeps going sideways:** boxing → pigeon → turkey → wedding. Each turn is something nobody saw coming, which is what makes people rewatch.
+- **"Huss!" is a sound gag people quote.** Four in a row, then the turkey section, then the double "Huss! Huss!" at the wedding gives it a rhythm and a payoff.
+- **Recurring characters:** the pigeon returns as the ring bearer, "still mad". The turkey goes from punching bag to opponent to coach.
+- **Loop ending:** "one more boxing video" flows right back into the first line.
 
 ## Build notes
 
-- **New sets:** a boxing ring (canvas, ropes, corner posts, spotlights; the crowd is reused from ep 3's concert), a gym corner with hanging meat, giant stairs at sunrise, a living room with a TV.
-- **New props:** boxing gloves, a ring bell, a gold championship belt, a meat slab with eyes, tie and briefcase, a road sign, confetti, and stars circling the head.
-- **New characters:** the buddy (red tank top, plus a "jacked" version), the champ (large), the grandma (grey bun, pink gloves).
-- **New poses:** guard stance, jab, uppercut, flat on the back, belt overhead, a grandma pointing.
-- **Script length:** 11 lines, about 548 characters, which costs about 548 ElevenLabs credits for Dan on `eleven_v4`.
+- **New pipeline feature:** shots get the exact frame of every spoken word, so punches can land on each "Huss".
+- **New sets:** a living room with a TV, a parking lot with shopping carts, a dark kitchen with a hanging turkey, an arena entrance that opens onto a wedding (chairs, flowers, an arch, a cake).
+- **New characters and props:** the buddy (red tank top, gloves, robe), a pigeon (plus a tiny belt and a tiny tux), a frozen turkey (eyes that snap open, a tracksuit, a whistle), a traffic-cone referee, a bride and groom, a wedding cake, a jump rope.
+- **New poses:** jab and cross (alternating), guard stance, knocked out flat, spinning, a referee raising a hand.
+- **Script length:** 12 lines, about 600 characters, so about 600 credits for Dan on `eleven_v4`.
 
-## Credits heads-up
+## Voice credits
 
-Dan only works through your **connector account**, which has about **230 credits** left this month. Options:
-
-1. **Wait for the monthly reset** on that account (around early January).
-2. **Upgrade either ElevenLabs account to a paid plan.** The pipeline could then generate Dan directly, and paid plans allow commercial use.
-3. **Use a premade voice** on the API account (6,000+ credits left), for example Chris on `eleven_v4`, with the same polish chain.
+Dan only works through your **connector account**, which has about **230 credits** left this month. Options: wait for that account's monthly reset (around early January), upgrade either ElevenLabs account to a paid plan (direct Dan access, plus commercial use), or use a premade voice like Chris on the API account with the same polish chain.
