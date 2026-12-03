@@ -2,43 +2,45 @@
 
 TITLE = "Send this to your roommate who doesn't knock"
 
-# Out of ElevenLabs credits: every sound below reuses an effect already generated for an earlier episode
-# (same prompt + length = cache hit). Swap in the dedicated prompts once credits are back.
-CRUNCH = ("loud wet cartoon chewing, mouth full", 2.5)
-DING = ("small bright ding", 0.6)
-CLICK = ("plastic battery cover snapping open", 0.6)
-CREAK = ("old fridge door creaking open", 1.2)
-CLUNK = ("metal filing cabinet drawer sliding shut with a clunk", 1.2)
-THUNK = ("heavy steel safe thunk onto metal shelf", 1.0)
-CLANG = ("metal trash can lid slammed shut", 0.7)
+# Sounds come from myinstants.com ("mi:" + pinned clip path; see myinstants.py).
+CRUNCH = "mi:/media/sounds/eating-chips.mp3"
+DING = "mi:/media/sounds/ding-sound-effect_1.mp3"
+CLANG = "mi:/media/sounds/metal-pipe-clang.mp3"
+THUD = "mi:/media/sounds/thud-sfx.mp3"
+WOOD = "mi:/media/sounds/wood-creaking.mp3"
 
 SFX = {
-    1: [(THUNK[0], 0.0, THUNK[1], 0.5), (CRUNCH[0], 0.3, CRUNCH[1], 0.3)],
-    5: [(CRUNCH[0], 0.75, CRUNCH[1], 0.3)],
-    9: [(CREAK[0], 0.0, CREAK[1], 0.4)],
-    13: [(CRUNCH[0], 0.82, CRUNCH[1], 0.35)],
+    1: [("mi:/media/sounds/door-slamming-sound-effect-no-repeats-or-silence-2016.mp3", 0.0, 0.9, 0.5),
+        (CRUNCH, 0.3, 3.0, 0.3)],
+    5: [(CRUNCH, 0.75, 2.0, 0.3)],
+    6: [("mi:/media/sounds/drill_RqZ87yx.mp3", 0.0, 1.2, 0.35)],
+    9: [(WOOD, 0.0, 1.0, 0.35)],
+    13: [(CRUNCH, 0.82, 1.5, 0.35)],
 }
 
 WORD_SFX = [
-    ("lock", CLICK[0], CLICK[1], 0.6, "end", 2),
-    ("genius", DING[0], DING[1], 0.4, "start", 2),
-    ("pops", CLICK[0], CLICK[1], 0.55, "end", 3),
-    ("open", CREAK[0], CREAK[1], 0.45, "end", 3),
-    ("knife", CRUNCH[0], CRUNCH[1], 0.3, "end", 3),
-    ("deadbolt", CLUNK[0], CLUNK[1], 0.6, "end", 4),
-    ("door", "heavy couch scraping on dirt, shovel digging", 2.5, 0.3, "start", 5),
-    ("clever", DING[0], DING[1], 0.4, "start", 6),
-    ("slides", "quick cartoon whoosh of an object thrown upward", 1.0, 0.4, "start", 7),
-    ("facetimes", "old alarm clock ringing loudly", 2.5, 0.25, "start", 7),
-    ("sweep", "small foam earplugs squished into ears, soft squeak", 0.8, 0.55, "start", 8),
-    ("gets", THUNK[0], THUNK[1], 0.25, "start", 8),
-    ("window", "muffled person yelling from inside something", 1.5, 0.35, "start", 9),
-    ("bars", CLANG[0], CLANG[1], 0.55, "start", 10),
-    ("perfect", "tiny distant squeaky rubber duck squeak", 0.8, 0.5, "end", 10),
-    ("soundproof", "short awkward silence, one cricket chirp", 1.0, 0.45, "end", 12),
-    ("every", "sticky note slapped onto cardboard, paper slap", 0.6, 0.45, "start", 12),
-    ("vent", CLANG[0], CLANG[1], 0.6, "start", 13),
-    ("todd", "record scratch", 0.8, 0.5, "end", 13),
+    ("lock", "mi:/media/sounds/door-unlock.mp3", 0.6, 0.55, "end", 2),
+    ("genius", DING, 0.8, 0.4, "start", 2),
+    ("pops", "mi:/media/sounds/door-unlock-az.mp3", 0.6, 0.5, "end", 3),
+    ("open", "mi:/media/sounds/creaky-door-opens.mp3", 1.2, 0.45, "end", 3),
+    ("knife", CRUNCH, 1.5, 0.3, "end", 3),
+    ("deadbolt", "mi:/media/sounds/deadbolt-lock.mp3", 0.9, 0.6, "end", 4),
+    ("takes", CLANG, 0.4, 0.3, "start", 5),
+    ("whole", CLANG, 0.4, 0.3, "start", 5),
+    ("fucking", CLANG, 0.4, 0.3, "start", 5),
+    ("door", WOOD, 1.2, 0.35, "start", 5),
+    ("clever", DING, 0.8, 0.4, "start", 6),
+    ("slides", "mi:/media/sounds/fast-whoosh.mp3", 0.6, 0.4, "start", 7),
+    ("facetimes", "mi:/media/sounds/facetime-call.mp3", 2.2, 0.35, "start", 7),
+    ("sweep", "mi:/media/sounds/stretching-rubber.mp3", 0.8, 0.5, "start", 8),
+    ("gets", THUD, 0.5, 0.3, "start", 8),
+    ("window", "mi:/media/sounds/stock-man-pain.mp3", 1.2, 0.3, "start", 9),
+    ("bars", "mi:/media/sounds/jail-door-closeing.mp3", 1.2, 0.5, "start", 10),
+    ("perfect", "mi:/media/sounds/duck-toy-sound.mp3", 0.8, 0.45, "end", 10),
+    ("soundproof", "mi:/media/sounds/awkward-cricket-silence.mp3", 1.6, 0.45, "end", 12),
+    ("every", THUD, 0.5, 0.35, "start", 12),
+    ("vent", "mi:/media/sounds/metal-pipe-falling-sound-effect.mp3", 1.6, 0.5, "start", 13),
+    ("todd", "mi:/media/sounds/record-scratch-clean.mp3", 0.8, 0.5, "end", 13),
 ]
 
 LINES = [

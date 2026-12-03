@@ -37,3 +37,15 @@ What makes it work:
 9. **Length:** 11–13 short lines, about 35–45 s. Every line has a strong visual.
 
 **Platform note:** on TikTok, swearing is fine. On YouTube Shorts, heavy profanity, especially in the first ~7 seconds, can get ads limited. If YouTube ad money matters for an episode, keep the first line clean and swear from line 2 onward.
+
+## Sound effects: myinstants.com (standing rule)
+
+All sound effects come from **myinstants.com**, not ElevenLabs. In an episode's `SFX` / `WORD_SFX`, write the
+sound as `"mi:/media/sounds/<clip>.mp3"` (pinned, reproducible). `python3 myinstants.py search "door creak"`
+lists clips and their paths. The pipeline downloads each clip once (cache: `runs/_sounds/myinstants/`), trims
+leading silence, cuts it to the given length, normalises loudness and mixes it in on the word.
+
+- Prefer meme-famous clips when they fit the joke (metal pipe falling, awkward crickets, record scratch, vine boom).
+- **Copyright note:** myinstants is user-uploaded with no licensing. Clips ripped from films, TV, games or songs
+  can get a video muted or claimed. Generic noises (doors, clicks, clangs) are low risk. Don't use clips of
+  real people's voices as narration.

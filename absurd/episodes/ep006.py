@@ -4,29 +4,31 @@ Lines 3 and 8 are THE MACHINE (premade voice + robot filter), everything else is
 
 TITLE = "Send this to someone who's lost a fight to a self-checkout"
 
-# Out of ElevenLabs credits: these reuse effects already generated for earlier episodes (cache hits).
-SIZZLE = "fire crackling"
-BEEP = "single short high-pitched smoke detector low battery chirp, one beep, clean"
+# Sounds come from myinstants.com ("mi:" + pinned clip path; see myinstants.py).
+SIZZLE = "mi:/media/sounds/sizzle-cooking.mp3"
+BEEP = "mi:/media/sounds/barcode.mp3"
 
 SFX = {
-    1: [(BEEP, 0.0, 0.6, 0.5), (SIZZLE, 0.0, 3.0, 0.25), ("record scratch", 0.94, 0.8, 0.5)],
-    2: [("cassette tape rewind whoosh", 0.0, 0.8, 0.5)],
-    3: [("electric zap", 0.0, 0.8, 0.4)],
-    5: [("sad trombone wah wah wah", 0.3, 2.0, 0.3)],
-    7: [("single pigeon coo", 0.25, 1.0, 0.4), ("flurry of paper sheets flapping and rustling", 0.62, 2.0, 0.3)],
-    10: [("metal filing cabinet drawer sliding shut with a clunk", 0.0, 1.2, 0.45)],
+    1: [(BEEP, 0.0, 0.6, 0.5), (SIZZLE, 0.0, 3.0, 0.25), ("mi:/media/sounds/record-scratch-clean.mp3", 0.94, 0.8, 0.5)],
+    2: [("mi:/media/sounds/y2mate_S1LPbpU.mp3", 0.0, 0.8, 0.45), ("mi:/media/sounds/elevator-music.mp3", 0.15, 3.0, 0.15)],
+    3: [("mi:/media/sounds/windows-error-sound_9PcNR0C.mp3", 0.0, 0.8, 0.4)],
+    5: [("mi:/media/sounds/meme-violin-sad-violin.mp3", 0.3, 2.5, 0.3)],
+    7: [("mi:/media/sounds/paper-ripping.mp3", 0.62, 1.0, 0.35)],
+    9: [("mi:/media/sounds/clock-ticking-fast.mp3", 0.0, 3.0, 0.35)],
+    10: [("mi:/media/sounds/prison-door-closing-sound-effect.mp3", 0.0, 1.5, 0.45)],
     12: [(SIZZLE, 0.0, 3.0, 0.25)],
-    13: [(SIZZLE, 0.0, 3.0, 0.2), ("small bright ding", 0.6, 0.6, 0.3)],
+    13: [(SIZZLE, 0.0, 3.0, 0.2), ("mi:/media/sounds/fork-16.mp3", 0.6, 1.0, 0.25)],
 }
 
 WORD_SFX = [
-    ("eat", "loud wet cartoon chewing, mouth full", 2.5, 0.45, "start", 4),
-    ("dad", "muffled person yelling from inside something", 1.5, 0.4, "end", 4),
-    ("self", "dramatic orchestral horn sting", 1.5, 0.45, "start", 6),
-    ("guilty", "heavy steel safe thunk onto metal shelf", 1.0, 0.55, "start", 8),
+    ("eat", "mi:/media/sounds/chomp-chomp.mp3", 1.0, 0.5, "start", 4),
+    ("dad", "mi:/media/sounds/aaaaaaaa-bird.mp3", 1.5, 0.4, "end", 4),
+    ("self", "mi:/media/sounds/dramatic-boomer.mp3", 1.5, 0.45, "start", 6),
+    ("guilty", "mi:/media/sounds/gavel.mp3", 0.8, 0.55, "start", 8),
+    ("receipt", "mi:/media/sounds/cashier-receipt-servo-sound-effect.mp3", 1.5, 0.4, "start", 8),
     ("once", BEEP, 0.6, 0.6, "start", 11, 0),
-    ("buys", "small bright ding", 0.6, 0.5, "start", 12),
-    ("kids", "horror movie string sting", 1.5, 0.45, "start", 13),
+    ("buys", "mi:/media/sounds/cash-register-sound-effect-meme-mp3.mp3", 1.0, 0.5, "start", 12),
+    ("kids", "mi:/media/sounds/ominous-bell.mp3", 2.0, 0.45, "start", 13),
 ]
 
 CAPTION_COLORS = {3: "0x5CE1FF", 8: "0x5CE1FF"}          # the machine talks in cyan

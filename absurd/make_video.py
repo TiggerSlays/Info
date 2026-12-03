@@ -176,6 +176,15 @@ def _get_sfx(eleven, prompt, secs, wav):
     ElevenLabs. If generation fails (e.g. out of credits) the effect is skipped with a warning."""
     if os.path.exists(wav):
         return True
+    if prompt.startswith("mi:"):                         # myinstants.com clip (pinned path or search text)
+        import myinstants
+        try:
+            used = myinstants.fetch(prompt, wav, secs)
+            print(f"  sfx from myinstants: {used}")
+            return True
+        except Exception as e:  # noqa: BLE001
+            print(f"WARNING: skipped myinstants sound {prompt!r}: {str(e)[:120]}")
+            return False
     runs = os.path.dirname(os.path.dirname(os.path.dirname(wav)))
     for p in glob.glob(os.path.join(runs, "*", "work", os.path.basename(wav))):
         shutil.copy(p, wav)
