@@ -122,5 +122,13 @@ def master(voice_mix: str, voice_only: str, bed: str | None, dst: str, bed_db: f
     st = _loudnorm_stats(pre)
     ln = (f"loudnorm=I=-14:TP=-1:LRA=11:measured_I={st['input_i']}:measured_TP={st['input_tp']}:"
           f"measured_LRA={st['input_lra']}:measured_thresh={st['input_thresh']}:offset={st['target_offset']}:linear=true")
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", pre, "-af", ln, "-ar", str(RATE), "-ac", "2", dst], check=True)
+    norm = dst.replace(".wav", "_norm.wav")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", pre, "-af", ln, "-ar", str(RATE), "-ac", "2", norm], check=True)
+    # loudnorm can undershoot; measure and apply the exact remaining gain, with a limiter
+    # (oversampled peak detection) so the true peak stays at or below -1 dBTP
+    st = _loudnorm_stats(norm)
+    gain = -14.0 - float(st["input_i"])
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", norm, "-af",
+                    f"volume={gain:.2f}dB,aresample=192000,alimiter=limit=0.84:attack=1:release=60:level=disabled,"
+                    f"aresample={RATE}", "-ac", "2", dst], check=True)
     return _loudnorm_stats(dst)
