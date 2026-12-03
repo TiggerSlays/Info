@@ -1476,3 +1476,294 @@ def iceland_set(fire=False):
         cone(1.0, 0, 3.0, (x, 10 + x * 0.2, 1.6), (0.12, 0.3, 0.2))
         cone(0.6, 0, 1.4, (x, 10 + x * 0.2, 3.2), (0.92, 0.95, 1.0))
     return hz
+
+
+# ---------------------------------------------------------------- episode 6 (self-checkout) props
+def key_input(inp, frame, value):
+    inp.default_value = value
+    inp.keyframe_insert("default_value", frame=frame)
+
+
+def unique_emit_mat(rgb, strength=2.0, name="screen"):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    p = m.node_tree.nodes["Principled BSDF"]
+    p.inputs["Base Color"].default_value = (*rgb, 1)
+    p.inputs["Roughness"].default_value = 0.3
+    p.inputs["Emission Color"].default_value = (*rgb, 1)
+    p.inputs["Emission Strength"].default_value = strength
+    return m
+
+
+def supermarket_set():
+    reset_scene(sky=(0.92, 0.94, 0.96), sky_strength=0.55, sun_energy=0.4)
+    floor = box((40, 40, 0.2), (0, 0, -0.1), (0.9, 0.9, 0.88), bevel=0)
+    floor.data.materials[0] = noise_mat((0.92, 0.92, 0.9), (0.82, 0.83, 0.82), scale=2.0, rough=0.25)
+    box((40, 0.2, 6), (0, 7, 3), (0.94, 0.95, 0.93), bevel=0)
+    box((40, 0.05, 0.5), (0, 6.88, 2.9), (0.15, 0.55, 0.35), bevel=0)                    # green stripe
+    r = random.Random(11)
+    cols = [(0.9, 0.2, 0.2), (0.95, 0.75, 0.15), (0.2, 0.5, 0.9), (0.25, 0.75, 0.35), (0.95, 0.5, 0.15),
+            (0.85, 0.85, 0.9), (0.6, 0.3, 0.7)]
+    for x0 in (-6.5, -2.5, 2.5, 6.5):                                                      # shelving aisles
+        box((3.4, 0.9, 2.2), (x0, 5.6, 1.1), (0.75, 0.77, 0.8), bevel=0.01, metal=0.3)
+        for z in (0.35, 0.95, 1.55, 2.1):
+            x = x0 - 1.55
+            while x < x0 + 1.5:
+                w = r.uniform(0.18, 0.34)
+                h = r.uniform(0.25, 0.42) if z < 2 else r.uniform(0.15, 0.3)
+                box((w * 0.92, 0.3, h), (x + w / 2, 5.1, z + h / 2), r.choice(cols), bevel=0.01, rough=0.5)
+                x += w
+    for x in range(-12, 13, 4):                                                            # fluorescent tubes
+        for y in (-2, 2.5):
+            box((2.2, 0.25, 0.06), (x, y, 4.2), (1, 1, 1), emit=6, bevel=0)
+    for (x, y) in ((-3, -1), (3, -1), (0, 3)):
+        _glow_light("fluo", (x, y, 3.8), (0.95, 1.0, 1.0), 260, radius=1.5)
+
+
+def self_checkout(loc, rot_z=0.0, wig=False):
+    """Self-checkout kiosk facing -Y with a screen face. Returns dict(root, screen_mat, eyes, mouth, lids,
+    beacon, bag_shelf_z, arm (gavel pivot or None), slot)."""
+    root = empty("kiosk", loc)
+    root.rotation_euler = (0, 0, rot_z)
+    body_c = (0.2, 0.22, 0.26)
+    box((0.62, 0.5, 1.05), (0, 0, 0.525), body_c, root, bevel=0.03)
+    box((0.66, 0.52, 0.06), (0, -0.02, 1.08), (0.12, 0.12, 0.14), root, bevel=0.01)        # scanner top
+    box((0.36, 0.3, 0.012), (0, -0.04, 1.115), (0.25, 0.05, 0.05), root, emit=1.5, bevel=0)  # red scan glass
+    cyl(0.05, 0.5, (0, 0.18, 1.35), body_c, root)
+    scr = empty("screen", (0, 0.1, 1.62), root)
+    scr.rotation_euler = (math.radians(-12), 0, 0)
+    box((0.56, 0.06, 0.44), (0, 0.0, 0), (0.08, 0.08, 0.1), scr, bevel=0.02)
+    sm = unique_emit_mat((0.25, 0.55, 0.95), 1.6)
+    s = box((0.5, 0.01, 0.38), (0, -0.032, 0), (1, 1, 1), scr, bevel=0)
+    s.data.materials[0] = sm
+    eyes, lids = [], []
+    for side in (-1, 1):
+        e = box((0.07, 0.01, 0.07), (side * 0.11, -0.04, 0.05), (0.03, 0.03, 0.05), scr, bevel=0.01)
+        eyes.append(e)
+        lid = box((0.1, 0.012, 0.05), (side * 0.11, -0.042, 0.11), (0.08, 0.08, 0.1), scr, bevel=0)
+        lids.append(lid)
+    mouth = box((0.16, 0.01, 0.02), (0, -0.04, -0.09), (0.03, 0.03, 0.05), scr, bevel=0.005)
+    beacon = cyl(0.05, 0.08, (0.22, 0.1, 1.9), (1.0, 0.45, 0.05), root, emit=0.5)
+    # bagging area to the right
+    box((0.05, 0.05, 0.85), (0.6, 0.1, 0.425), (0.6, 0.62, 0.65), root, metal=0.7)
+    box((0.6, 0.5, 0.05), (0.85, 0.0, 0.85), (0.6, 0.62, 0.65), root, bevel=0.01, metal=0.6, rough=0.3)
+    box((0.04, 0.04, 0.5), (0.85, 0.22, 1.1), (0.6, 0.62, 0.65), root, metal=0.7)
+    box((0.5, 0.04, 0.04), (0.85, 0.22, 1.35), (0.6, 0.62, 0.65), root, metal=0.7)
+    slot = empty("receipt_slot", (-0.2, -0.27, 0.95), root)
+    box((0.14, 0.02, 0.02), (0, 0, 0), (0.05, 0.05, 0.05), slot, bevel=0)
+    arm = None
+    if wig:
+        for i in range(14):                                         # powdered judge wig
+            a = i / 13 * math.pi
+            ball(0.075, (math.cos(a) * 0.3, 0.12, 0.22 + math.sin(a) * 0.16), (0.96, 0.95, 0.9), scr, rough=0.9)
+        for side in (-1, 1):
+            for k in range(3):
+                ball(0.06, (side * 0.31, 0.1, 0.1 - k * 0.11), (0.96, 0.95, 0.9), scr, rough=0.9)
+        arm = empty("gavel_arm", (0.34, -0.05, 1.3), root)
+        cyl(0.02, 0.35, (0.0, -0.17, 0), (0.6, 0.62, 0.65), arm, rot=(math.pi / 2, 0, 0), metal=0.7)
+        cyl(0.04, 0.16, (0.0, -0.36, 0), (0.4, 0.24, 0.12), arm, rot=(0, math.pi / 2, 0))
+    return {"root": root, "screen_mat": sm, "eyes": eyes, "lids": lids, "mouth": mouth, "beacon": beacon,
+            "arm": arm, "slot": slot, "screen": scr}
+
+
+def screen_state(k, frame, rgb, strength=1.6):
+    inp = k["screen_mat"].node_tree.nodes["Principled BSDF"].inputs
+    key_input(inp["Emission Color"], frame, (*rgb, 1))
+    key_input(inp["Base Color"], frame, (*rgb, 1))
+    key_input(inp["Emission Strength"], frame, strength)
+
+
+SCREEN_BLUE, SCREEN_YELLOW, SCREEN_RED, SCREEN_GREEN = (0.25, 0.55, 0.95), (1.0, 0.8, 0.1), (1.0, 0.1, 0.08), (0.2, 0.9, 0.35)
+
+
+def kiosk_glare(k, frame, angry=True):
+    """Narrow the screen eyes (angry stare) from `frame`."""
+    for side, lid in zip((-1, 1), k["lids"]):
+        key(lid, frame - 1, loc=(side * 0.11, -0.042, 0.11), rot=(0, 0, 0))
+        key(lid, frame + 2, loc=(side * 0.11, -0.042, 0.08), rot=(0, side * (0.35 if angry else 0), 0))
+
+
+def banana(loc, s=1.0, kind="dad", rot_z=0.0):
+    """A banana person standing on its little legs, facing -Y. kind: dad (mustache), widow (veil, tissue),
+    kid (bib, fork). Returns dict(root, mouth, armR, armL, body)."""
+    root = empty("banana_" + kind, loc)
+    root.scale = (s, s, s)
+    root.rotation_euler = (0, 0, rot_z)
+    body = empty("banana_body", (0, 0, 0.07), root)
+    R, yel = 0.17, (0.98, 0.83, 0.2)
+    pts = []
+    for i in range(9):
+        a = -0.75 + 1.5 * i / 8
+        x, z = R - R * math.cos(a) - 0.02, R * math.sin(a) + 0.13
+        r = 0.048 * (1 - 0.55 * abs(a) / 0.75)
+        ball(r, (x, 0, z), yel, body, rough=0.45, seg=16)
+        pts.append((x, z))
+    ball(0.012, (pts[0][0], 0, pts[0][1] - 0.02), (0.3, 0.2, 0.08), body)
+    cyl(0.01, 0.04, (pts[-1][0], 0, pts[-1][1] + 0.025), (0.45, 0.4, 0.15), body)       # stem
+    fz = 0.15
+    for side in (-1, 1):
+        ball(0.017, (side * 0.02 + 0.003, -0.04, fz), (1, 1, 1), body, rough=0.3)
+        ball(0.008, (side * 0.02 + 0.003, -0.054, fz - 0.002), (0.02, 0.02, 0.02), body)
+    mouth = box((0.022, 0.006, 0.006), (0.003, -0.045, fz - 0.04), (0.35, 0.08, 0.08), body, bevel=0.002)
+    arms = []
+    for side in (-1, 1):
+        piv = empty(f"barm{side}", (side * 0.045, -0.005, 0.12), body)
+        cyl(0.005, 0.07, (0, 0, -0.035), (0.15, 0.12, 0.1), piv)
+        ball(0.009, (0, 0, -0.07), (1, 1, 1), piv)                                       # cartoon glove
+        piv.rotation_euler = (0, side * 0.35, 0)
+        arms.append(piv)
+        cyl(0.005, 0.07, (side * 0.015, 0, 0.035), (0.15, 0.12, 0.1), root)              # legs
+        box((0.022, 0.03, 0.01), (side * 0.015, -0.008, 0.005), (0.15, 0.12, 0.1), root, bevel=0.003)
+    if kind == "dad":
+        box((0.04, 0.008, 0.01), (0.003, -0.048, fz - 0.022), (0.3, 0.18, 0.08), body, bevel=0.004)
+    if kind == "widow":
+        cone(0.06, 0.035, 0.09, (pts[-1][0] - 0.005, 0.0, pts[-1][1] - 0.03), (0.04, 0.04, 0.05), body)
+        cyl(0.07, 0.008, (pts[-1][0] - 0.005, 0, pts[-1][1] + 0.01), (0.04, 0.04, 0.05), body)
+        ball(0.016, (0, 0, -0.075), (1, 1, 1), arms[1], rough=0.9)                       # tissue
+    if kind == "kid":
+        box((0.05, 0.006, 0.05), (0.003, -0.05, 0.08), (1, 1, 1), body, bevel=0.004)     # bib
+        f = empty("fork", (0, 0, -0.075), arms[1])
+        cyl(0.003, 0.08, (0, 0, 0.03), (0.75, 0.75, 0.78), f, metal=0.9, rough=0.3)
+        for dx in (-0.006, 0, 0.006):
+            cyl(0.0015, 0.02, (dx, 0, 0.078), (0.75, 0.75, 0.78), f, metal=0.9, rough=0.3)
+    return {"root": root, "mouth": mouth, "armL": arms[1], "armR": arms[0], "body": body}
+
+
+def scream(b, f0, f1, rate=3):
+    f, o = f0, True
+    while f <= f1:
+        key(b["mouth"], f, scale=(1.2, 1, 6.0) if o else (1.0, 1, 4.0))
+        o = not o
+        f += rate
+    key(b["mouth"], f1 + 2, scale=(1, 1, 1))
+
+
+def roast_person(loc=(0, 0, 0)):
+    """You, roasted golden brown from the neck down, with paper frills on the feet."""
+    gold = (0.62, 0.32, 0.1)
+    p = Person("you", shirt=gold, pants=gold, loc=loc)
+    for side in ("R", "L"):
+        kn = p.joints["knee" + side]
+        cyl(0.075, 0.08, (0, -0.06, -0.55), (1, 1, 1), kn, rough=0.9)
+        torus(0.08, 0.012, (0, -0.06, -0.59), (1, 1, 1), kn)
+    for o in p.torso.children_recursive:                       # glossy roast
+        if o.type == "MESH" and o.data.materials and tuple(o.data.materials[0].node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value)[:3] == gold:
+            o.data.materials[0] = mat(gold, rough=0.25)
+    return p
+
+
+def rotisserie_case(loc, w=3.2):
+    """Stainless hot case with heat lamps, back wall and a $7.99 sign. Spit axis at z=1.35 along X."""
+    root = empty("hotcase", loc)
+    steel = (0.7, 0.72, 0.75)
+    box((w, 1.2, 0.9), (0, 0, 0.45), steel, root, metal=0.7, rough=0.3)
+    box((w, 0.08, 2.0), (0, 0.6, 1.9), (0.22, 0.23, 0.25), root, metal=0.6, rough=0.35, bevel=0)  # back panel
+    box((w + 0.1, 1.3, 0.2), (0, 0, 2.9), steel, root, metal=0.7, rough=0.3)
+    for x in (-w / 2, w / 2):
+        box((0.08, 1.2, 2.1), (x, 0, 1.95), steel, root, metal=0.7, rough=0.3)
+    for x in (-w / 4, w / 4):
+        box((w / 2.4, 0.15, 0.05), (x, 0, 2.77), (1.0, 0.35, 0.1), root, emit=5, bevel=0)  # heat lamps
+        _glow_light("heat", (x, -0.3, 2.5), (1.0, 0.6, 0.3), 110, root, radius=0.6)
+    cyl(0.02, w, (0, 0, 1.35), (0.85, 0.85, 0.88), root, rot=(0, math.pi / 2, 0), metal=0.9, rough=0.2)
+    for z in (0.95, 2.35):                                          # normal chickens above and below
+        cyl(0.015, w, (0, 0.15, z), (0.85, 0.85, 0.88), root, rot=(0, math.pi / 2, 0), metal=0.9, rough=0.2)
+        for x in (-1.1, -0.55, 0.55, 1.1):
+            ball(0.17, (x, 0.15, z), (0.62, 0.32, 0.1), root, scale=(1.2, 1, 0.9), rough=0.25)
+    sign = text("$7.99", (w / 2 - 0.45, -0.62, 0.55), (0.95, 0.15, 0.1), size=0.28, parent=root)
+    box((0.85, 0.02, 0.4), (w / 2 - 0.45, -0.605, 0.55), (1, 0.95, 0.4), root, bevel=0)
+    return root
+
+
+def spit_person(case_loc, f1, period=120, phase=0.0):
+    """Skewer `you` horizontally on the case's main spit and rotate (face to camera at rotation 0)."""
+    spit = empty("spit", (case_loc[0], case_loc[1], case_loc[2] + 1.35))
+    you = roast_person(loc=(-1.05, 0.0, 0.0))
+    you.root.parent = spit
+    you.root.rotation_euler = (0, math.radians(90), 0)
+    for f in range(1, f1 + 1, 6):
+        key(spit, f, rot=(2 * math.pi * ((f - 1) / period + phase), 0, 0))
+    for fc in spit.animation_data.action.fcurves:
+        for kp in fc.keyframe_points:
+            kp.interpolation = "LINEAR"
+    return spit, you
+
+
+def courtroom_set():
+    reset_scene(sky=(0.6, 0.5, 0.4), sky_strength=0.5, sun_energy=0.8, sun_angle=(55, 0, 20))
+    wood, dark = (0.45, 0.28, 0.15), (0.3, 0.18, 0.1)
+    floor = box((30, 30, 0.2), (0, 0, -0.1), (0.5, 0.33, 0.2), bevel=0)
+    floor.data.materials[0] = noise_mat((0.5, 0.33, 0.2), (0.42, 0.27, 0.16), scale=3.0, rough=0.5)
+    box((30, 0.2, 7), (0, 4.5, 3.5), (0.62, 0.45, 0.3), bevel=0)
+    for x in range(-12, 13, 2):
+        box((0.08, 0.1, 7), (x, 4.38, 3.5), dark, bevel=0)
+    cyl(0.6, 0.05, (0, 4.37, 3.6), (0.85, 0.7, 0.3), rot=(math.pi / 2, 0, 0), metal=0.8, rough=0.3)  # seal
+    box((2.6, 1.0, 1.45), (0, 2.6, 0.725), wood, bevel=0.03)                               # bench
+    box((2.8, 1.1, 0.08), (0, 2.55, 1.49), dark, bevel=0.02)
+    box((1.0, 0.8, 0.7), (0, 3.4, 0.35), dark, bevel=0)                                     # kiosk platform
+    box((0.9, 0.8, 1.0), (-2.0, 2.4, 0.5), wood, bevel=0.03)                               # witness stand
+    box((1.0, 0.9, 0.06), (-2.0, 2.38, 1.02), dark, bevel=0.01)
+    box((2.2, 1.0, 0.08), (1.4, 0.2, 0.78), wood, bevel=0.02)                              # defense table
+    for x in (0.4, 2.4):
+        for y in (-0.2, 0.6):
+            box((0.08, 0.08, 0.76), (x, y, 0.38), dark)
+    _glow_light("court", (0, -2, 4), (1.0, 0.9, 0.75), 700, radius=2)
+
+
+def papers(loc, n=6, parent=None, seed=3):
+    r = random.Random(seed)
+    for i in range(n):
+        box((0.21, 0.29, 0.003), (loc[0] + r.uniform(-0.15, 0.15), loc[1] + r.uniform(-0.1, 0.1), loc[2] + i * 0.004),
+            (0.97, 0.97, 0.95), parent, rot=(0, 0, r.uniform(-0.4, 0.4)), bevel=0)
+
+
+def barcode(person):
+    """Barcode tattoo on the forehead."""
+    r = random.Random(5)
+    x = -0.06
+    while x < 0.06:
+        w = r.choice((0.004, 0.006, 0.01))
+        box((w, 0.01, 0.045), (x, -0.165, 0.245), (0.03, 0.03, 0.03), person.head, bevel=0)
+        x += w + r.choice((0.004, 0.006))
+
+
+def prison_set():
+    reset_scene(sky=(0.55, 0.75, 1.0), sky_strength=1.0, sun_energy=3.2, sun_angle=(45, 0, 30))
+    ground((0.5, 0.5, 0.5), textured=True)
+    grey = (0.62, 0.62, 0.6)
+    box((6, 1.0, 5), (-4.5, 3, 2.5), grey, bevel=0)
+    box((6, 1.0, 5), (4.5, 3, 2.5), grey, bevel=0)
+    box((3, 1.0, 1.6), (0, 3, 4.2), grey, bevel=0)
+    for x in [-1.2 + 0.3 * i for i in range(9)]:                       # gate bars, open
+        cyl(0.03, 3.4, (x + 1.9, 2.6, 1.7), (0.3, 0.3, 0.32), metal=0.8)
+    text("BAGGING AREA", (0, 2.45, 4.45), (0.15, 0.15, 0.18), size=0.3)
+    text("CORRECTIONAL FACILITY", (0, 2.45, 4.05), (0.15, 0.15, 0.18), size=0.22)
+    for x in (-7.5, 7.5):
+        cyl(0.05, 1.0, (x, 3, 5.5), (0.3, 0.3, 0.3))
+        torus(0.25, 0.03, (x, 3, 6.0), (0.75, 0.75, 0.78), rot=(math.pi / 2, 0, 0), metal=0.8)  # razor wire
+
+
+def deli_set():
+    reset_scene(sky=(0.92, 0.94, 0.96), sky_strength=0.55, sun_energy=0.4)
+    floor = box((30, 30, 0.2), (0, 0, -0.1), (0.85, 0.85, 0.82), bevel=0)
+    floor.data.materials[0] = noise_mat((0.88, 0.88, 0.85), (0.78, 0.78, 0.76), scale=2.0, rough=0.3)
+    box((30, 0.2, 6), (0, 3.2, 3), (0.95, 0.92, 0.85), bevel=0)
+    for x in range(-8, 9, 1):
+        box((0.5, 0.02, 0.5), (x + 0.25, 3.08, 1.3), (0.85, 0.2, 0.2) if x % 2 else (1, 1, 1), bevel=0)  # tiles
+    text("DELI", (0, 3.05, 3.0), (0.85, 0.15, 0.12), size=0.7)
+    box((4, 0.9, 1.1), (0, 1.0, 0.55), (0.92, 0.92, 0.94), bevel=0.02, metal=0.3)            # counter
+    box((4, 0.05, 0.45), (0, 0.55, 1.33), (0.7, 0.85, 0.9), rough=0.05, bevel=0)               # glass
+    r = random.Random(4)
+    for x in [-1.6 + 0.4 * i for i in range(9)]:
+        cyl(0.12, 0.3, (x, 0.95, 1.2), r.choice([(0.85, 0.5, 0.5), (0.75, 0.3, 0.25), (0.95, 0.85, 0.6)]),
+            rot=(0, math.pi / 2, 0))
+    for (x, y) in ((-2, -1), (2, -1), (0, 2)):
+        _glow_light("fluo", (x, y, 3.8), (0.95, 1.0, 1.0), 240, radius=1.5)
+
+
+def price_gun(parent, loc=(0, 0, 0), rot=(0, 0, 0)):
+    root = empty("price_gun", loc, parent)
+    root.rotation_euler = rot
+    box((0.06, 0.2, 0.1), (0, -0.07, 0.04), (0.9, 0.45, 0.1), root, bevel=0.015)
+    box((0.04, 0.05, 0.1), (0, 0.0, -0.04), (0.2, 0.2, 0.22), root, bevel=0.01)
+    laser = cyl(0.004, 1.0, (0, -0.67, 0.04), (1, 0.05, 0.05), root, rot=(math.pi / 2, 0, 0), emit=20)
+    return root, laser

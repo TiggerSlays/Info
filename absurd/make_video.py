@@ -39,6 +39,14 @@ def read_episode(path):
     return found.get("TITLE", ""), found["LINES"], found.get("SFX", {})
 
 
+def read_assign(path, name, default=None):
+    tree = ast.parse(open(path).read())
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id == name:
+            return ast.literal_eval(node.value)
+    return default
+
+
 def read_word_sfx(path):
     """WORD_SFX = [(word_prefix, prompt, seconds, volume, at)] with at = "start" or "end" of the word."""
     tree = ast.parse(open(path).read())
@@ -128,7 +136,7 @@ def render_shot(ep_file, i, frames, out, width, height):
 STOP = set("the a an and to of your you is are it its this that at in on off by for with while then just like".split())
 
 
-def captions_filter(words, height, workdir, line_of=None):
+def captions_filter(words, height, workdir, line_of=None, line_colors=None):
     """One word at a time, centred, popping in (scale overshoot). The last strong word of
     each line is yellow for punch."""
     size = int(height * 0.068)
@@ -147,6 +155,8 @@ def captions_filter(words, height, workdir, line_of=None):
         with open(tf, "w") as f:
             f.write(re.sub(r"[^\w'’-]", "", w).lower())
         color = "0xFFE14D" if k in punch else "white"
+        if line_colors and line_of is not None and (line_of[k] + 1) in line_colors:
+            color = line_colors[line_of[k] + 1]          # e.g. a second character speaking
         fs = f"'{size}*(1+0.28*max(0\\,1-(t-{a:.3f})/0.09))'"
         parts.append(
             f"drawtext=fontfile={CAPTION_FONT}:textfile={tf}:fontsize={fs}:fontcolor={color}:"
@@ -345,7 +355,8 @@ def main():
         line_of = []
         for li, ln in enumerate(lines):
             line_of += [li] * len(re.findall(r"[\w'’-]+", ln))
-    vf = captions_filter(words, height, work, line_of if len(line_of) == len(words) else None)
+    vf = captions_filter(words, height, work, line_of if len(line_of) == len(words) else None,
+                         read_assign(ep_file, "CAPTION_COLORS", {}))
 
     audio = narration
     word_sfx = read_word_sfx(ep_file)
