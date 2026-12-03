@@ -1,5 +1,31 @@
 # Script style rules (every episode)
 
+## The main format: "the fix that keeps failing" (from @nurise_official's mailbox and car videos)
+
+```
+You just want [simple, relatable thing].
+But your bitch-ass [neighbor / roommate] TODD keeps [absurd violation].
+So you [real-world fix].            -> "Genius!" / "Perfect!" / "Clever!"
+But Todd [beats it, with a "fucking" on the action].
+So you [upgrade: the next REAL feature that exists for this reason].   -> "Much better!"
+Except Todd [escalates harder: dumber, bigger, more unhinged].
+... (5-6 rounds, each upgrade a real invention) ...
+Now you can finally [simple thing].
+[Twist: Todd wins anyway. The fix works, and it's still Todd.]
+```
+
+What makes it work:
+- **The hook is the first sentence:** a relatable want, plus a named villain with an insult, in the first 3 seconds.
+- **Every fix is real** (why mailboxes have flags and slots, why car handles hide, laminated glass, face unlock). It's secretly educational, so people watch to see the next fix, and it's satisfying.
+- **The villain never gets tired.** Each counter is dumber and bigger: arm in the slot, rubber mask of your face, a sledgehammer.
+- **Sarcastic one-word cheers** after each fix ("Genius!", "Perfect!", "Much better!", "Live in HD!") set up the next failure.
+- **The f-word goes on the villain's action:** "reads your fucking mail", "breaks your whole fucking door", "a fucking sledgehammer".
+- **The final twist:** you get the thing, and the villain still gets the last word ("It's from fucking Dale").
+- **Our villain is TODD** (we don't copy Dale). The pigeon cameos.
+- **Insults** attack the character, never an identity: bitch-ass, dumbass, goblin, menace. Never sexuality, race or similar, which is also the stuff that gets videos restricted.
+
+## General rules
+
 1. **Hook in frame 1:** an impossible, insane image that's already happening (no setup), with Dan narrating it calmly like it's normal. The viewer has to think "wtf, how did we get here?" Then rewind.
 2. **Swearing:** a "fucking" in most lines, placed on the word that lands the joke ("one fucking sock", "a fucking password"). It's rhythm, not filler.
 3. **Every line is a left turn.** Nothing follows logically; each line escalates sideways into something nobody predicted.
