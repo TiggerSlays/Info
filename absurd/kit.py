@@ -1938,7 +1938,7 @@ def foam_wall(origin, rot, u_range, v_range, cell=0.3, parent=None, skip=None):
     return root
 
 
-def bathroom_set(ceiling=False, hinges_inside=False, window="glass", foam=False, outside=True):
+def bathroom_set(ceiling=False, hinges_inside=False, window="glass", foam=False, outside=True, with_toilet=True):
     """Builds the bathroom + hallway (+ yard outside the window). Returns dict with door/window parts."""
     reset_scene(sky=(0.5, 0.72, 0.98), sky_strength=0.7, sun_energy=2.2, sun_angle=(50, 0, -50))
     fl = box((2.5, 2.9, 0.1), (0, -0.05, -0.044), PORCELAIN, bevel=0)
@@ -1972,7 +1972,8 @@ def bathroom_set(ceiling=False, hinges_inside=False, window="glass", foam=False,
         box((DOOR_X1 - DOOR_X0 + 0.14, 0.03, 0.07), ((DOOR_X0 + DOOR_X1) / 2, y, DOOR_TOP + 0.035), white, bevel=0.004)
     d = door_parts(hinges_inside)
     d.update(window_parts(window))
-    toilet((0.92, 0.3, 0), rot_z=-math.pi / 2)
+    if with_toilet:
+        toilet((0.92, 0.3, 0), rot_z=-math.pi / 2)
     bathtub()
     cyl(0.055, 0.11, (1.13, -0.25, 0.75), (1, 1, 1), rot=(math.pi / 2, 0, 0), rough=0.9)       # toilet paper
     cyl(0.008, 0.16, (1.17, -0.25, 0.75), (0.8, 0.8, 0.82), rot=(math.pi / 2, 0, 0), metal=0.8)
@@ -2473,3 +2474,197 @@ def splat(loc, n, f0, color=CREAM, spread=0.5, seed=4, size=0.05):
         key(b, f0, scale=1.0)
         key(b, f0 + 12, scale=1.0)
         key(b, f0 + 16, scale=0.001)
+
+
+# ---------------------------------------------------------------- episode 11 (the witness)
+def folding_chair(loc, rot_z=0.0):
+    root = empty("fchair", loc)
+    root.rotation_euler = (0, 0, rot_z)
+    grey, seat = (0.25, 0.25, 0.28), (0.55, 0.56, 0.6)
+    box((0.42, 0.4, 0.04), (0, 0, 0.46), seat, root, bevel=0.01, metal=0.4, rough=0.4)
+    box((0.42, 0.04, 0.32), (0, 0.2, 0.78), seat, root, bevel=0.01, metal=0.4, rough=0.4)
+    for x in (-0.2, 0.2):
+        box((0.025, 0.025, 1.0), (x, 0.0, 0.48), grey, root, rot=(0.35, 0, 0), bevel=0, metal=0.6)
+        box((0.025, 0.025, 0.95), (x, 0.0, 0.46), grey, root, rot=(-0.35, 0, 0), bevel=0, metal=0.6)
+    return root
+
+
+def popcorn_bucket(parent=None, loc=(0, 0, 0), s=1.0):
+    root = empty("popcorn", loc, parent)
+    root.scale = (s, s, s)
+    for k in range(8):
+        a = k * math.pi / 4
+        box((0.035, 0.008, 0.2), (0.085 * math.cos(a), 0.085 * math.sin(a), 0), (0.9, 0.15, 0.15) if k % 2 else
+            (0.97, 0.97, 0.95), root, rot=(0, 0, a + math.pi / 2), bevel=0)
+    cyl(0.07, 0.01, (0, 0, -0.1), (0.95, 0.95, 0.93), root)
+    r = random.Random(6)
+    for _ in range(14):
+        ball(0.022, (r.uniform(-0.06, 0.06), r.uniform(-0.06, 0.06), 0.1 + r.uniform(0, 0.04)), (1.0, 0.95, 0.7),
+             root, seg=8)
+    return root
+
+
+def wall_note(loc, body, rot_z=0.0, size=(0.42, 0.55), font=0.045, color=(0.98, 0.98, 0.94), ink=(0.1, 0.1, 0.12)):
+    """A sheet of paper on a wall. The sheet faces -Y in local space (rotate it)."""
+    root = empty("note", loc)
+    root.rotation_euler = (0, 0, rot_z)
+    box((size[0], 0.004, size[1]), (0, 0, 0), color, root, bevel=0)
+    box((0.05, 0.006, 0.02), (0, -0.002, size[1] / 2 - 0.01), (0.9, 0.85, 0.6), root, bevel=0)     # tape
+    t = text(body, (0, -0.004, 0), ink, size=font, parent=root, extrude=0.0)
+    t.location = (0, -0.004, 0)
+    return root
+
+
+def calendar_x(loc, rot_z=0.0, days=21):
+    root = wall_note(loc, "", rot_z, size=(0.5, 0.42), color=(0.97, 0.97, 0.97))
+    t = text("NO POOP", (0, -0.005, 0.16), (0.8, 0.1, 0.1), size=0.05, parent=root, extrude=0)
+    t.location = (0, -0.005, 0.165)
+    for i in range(28):
+        x, z = -0.2 + (i % 7) * 0.066, 0.09 - (i // 7) * 0.075
+        box((0.06, 0.003, 0.065), (x, -0.003, z), (0.85, 0.85, 0.88), root, bevel=0)
+        if i < days:
+            xt = text("X", (x, -0.006, z), (0.85, 0.05, 0.05), size=0.07, parent=root, extrude=0)
+            xt.location = (x, -0.006, z - 0.002)
+    return root
+
+
+def boombox(loc, rot_z=0.0, s=1.0):
+    """Returns (root, [speaker cones])."""
+    root = empty("boombox", loc)
+    root.rotation_euler = (0, 0, rot_z)
+    root.scale = (s, s, s)
+    box((0.5, 0.16, 0.26), (0, 0, 0.13), (0.15, 0.15, 0.17), root, bevel=0.03)
+    cyl(0.012, 0.42, (0, 0, 0.33), (0.6, 0.6, 0.62), root, rot=(0, math.pi / 2, 0), metal=0.7)       # handle
+    for x in (-0.19, 0.19):
+        box((0.02, 0.02, 0.08), (x, 0, 0.29), (0.6, 0.6, 0.62), root, bevel=0, metal=0.7)
+    box((0.12, 0.01, 0.07), (0, -0.082, 0.17), (0.3, 0.75, 0.95), root, bevel=0, emit=2.0)              # display
+    cones = []
+    for x in (-0.15, 0.15):
+        cyl(0.085, 0.02, (x, -0.08, 0.12), (0.3, 0.3, 0.32), root, rot=(math.pi / 2, 0, 0))
+        cones.append(cyl(0.05, 0.02, (x, -0.09, 0.12), (0.08, 0.08, 0.08), root, rot=(math.pi / 2, 0, 0)))
+    return root, cones
+
+
+def camcorder(parent=None, loc=(0, 0, 0), rot=(0, 0, 0), s=1.0):
+    """Lens points along local -Y."""
+    root = empty("camcorder", loc, parent)
+    root.rotation_euler = rot
+    root.scale = (s, s, s)
+    box((0.1, 0.2, 0.11), (0, 0, 0), (0.12, 0.12, 0.13), root, bevel=0.015)
+    cyl(0.04, 0.07, (0, -0.13, 0.01), (0.08, 0.08, 0.09), root, rot=(math.pi / 2, 0, 0))
+    cyl(0.03, 0.005, (0, -0.166, 0.01), (0.3, 0.45, 0.6), root, rot=(math.pi / 2, 0, 0), rough=0.1, metal=0.5)
+    box((0.01, 0.09, 0.06), (0.06, -0.01, 0.0), (0.2, 0.3, 0.45), root, bevel=0, emit=1.2)          # flip screen
+    ball(0.008, (0.03, -0.1, 0.06), (1.0, 0.05, 0.05), root, emit=8)                                    # REC light
+    return root
+
+
+class ToddMom(Person):
+    """Todd's mom: grey perm, pink cardigan, pearls, already crying."""
+
+    def __init__(self, loc=(0, 0, 0), rot_z=0.0, **kw):
+        super().__init__("mom", shirt=(0.95, 0.55, 0.72), pants=(0.45, 0.4, 0.55), hair=(0.88, 0.88, 0.9),
+                         loc=loc, **kw)
+        self.root.rotation_euler = (0, 0, rot_z)
+        r = random.Random(9)
+        for _ in range(14):                                                # perm curls
+            a, el = r.uniform(0, 2 * math.pi), r.uniform(0.2, 1.3)
+            ball(0.05, (0.17 * math.cos(a) * math.cos(el), 0.03 + 0.17 * math.sin(a) * math.cos(el),
+                        0.17 + 0.13 * math.sin(el)), (0.88, 0.88, 0.9), self.head, seg=10)
+        for k in range(9):                                                 # pearls
+            a = math.pi + (k - 4) * 0.28
+            ball(0.014, (0.13 * math.sin(a), 0.13 * math.cos(a) * 0.6 - 0.02, 0.6), (0.97, 0.95, 0.9), self.torso,
+                 seg=8, rough=0.15)
+        for side in (-1, 1):                                               # glasses
+            torus(0.035, 0.006, (side * 0.062, -0.185, 0.15), (0.6, 0.2, 0.4), self.head, rot=(math.pi / 2, 0, 0))
+        self.tears = []
+        for side in (-1, 1):
+            self.tears.append(ball(0.014, (side * 0.07, -0.17, 0.12), (0.5, 0.75, 1.0), self.head, rough=0.05))
+
+
+def tear_run(head, f0, f1, side=1, period=14, color=(0.5, 0.75, 1.0)):
+    """A tear that keeps rolling down a cheek (head-space)."""
+    t = ball(0.014, (side * 0.07, -0.17, 0.12), color, head, rough=0.05)
+    f = f0
+    while f < f1:
+        key(t, f, loc=(side * 0.07, -0.17, 0.12), scale=1.0)
+        key(t, f + period - 2, loc=(side * 0.08, -0.165, 0.0), scale=0.7)
+        key(t, f + period - 1, loc=(side * 0.07, -0.17, 0.12), scale=0.01)
+        f += period
+    return t
+
+
+def scrubs_on_pigeon(root, neck):
+    teal = (0.3, 0.7, 0.68)
+    ball(0.135, (0, 0.02, 0.16), teal, root, scale=(0.9, 1.3, 0.8))
+    ball(0.067, (0, -0.03, 0.115), teal, neck, scale=(1.05, 1.05, 0.55))                     # surgical cap
+    box((0.075, 0.03, 0.05), (0, -0.095, 0.085), (0.75, 0.88, 0.95), neck, bevel=0.01)       # mask
+    t = text("DR.", (0, -0.1, 0.17), (1, 1, 1), size=0.05, parent=root, extrude=0)
+    t.location = (0, -0.115, 0.17)
+
+
+def rocket_flame(parent, loc=(0, 0, 0), s=1.0):
+    """Exhaust pointing down (local -Z). Scale it from 0 to light it."""
+    root = empty("exhaust", loc, parent)
+    root.scale = (s, s, s)
+    cone(0.16, 0.0, 0.7, (0, 0, -0.35), (1.0, 0.55, 0.1), root, rot=(math.pi, 0, 0), emit=12)
+    cone(0.09, 0.0, 0.45, (0, 0, -0.22), (1.0, 0.9, 0.5), root, rot=(math.pi, 0, 0), emit=20)
+    _glow_light("exhaust_light", (0, 0, -0.4), (1.0, 0.5, 0.15), 400.0, root, radius=0.4)
+    return root
+
+
+def mission_control_set():
+    """Dark control room. Big screen at y=4. Returns dict(screen_texts=[...], staff=[Person])."""
+    reset_scene(sky=(0.05, 0.06, 0.1), sky_strength=0.3, sun_energy=0.0)
+    box((14, 12, 0.1), (0, 2, -0.05), (0.18, 0.19, 0.22), bevel=0)
+    box((14, 0.2, 5), (0, 4.6, 2.5), (0.12, 0.13, 0.16), bevel=0)
+    box((14, 12, 0.1), (0, 2, 3.6), (0.1, 0.1, 0.12), bevel=0)
+    box((5.2, 0.08, 2.4), (0, 4.45, 2.2), (0.05, 0.12, 0.3), bevel=0.01, emit=1.4)          # big screen
+    staff = []
+    r = random.Random(12)
+    for row, (y, z) in enumerate(((0.4, 0.0), (-1.2, 0.25))):
+        if z:
+            box((7, 1.3, z), (0, y, z / 2), (0.16, 0.17, 0.2), bevel=0)
+        box((6.5, 0.6, 0.06), (0, y + 0.3, z + 0.75), (0.3, 0.32, 0.36), bevel=0.01)
+        for k in range(5):
+            x = -2.6 + k * 1.3
+            box((0.5, 0.04, 0.32), (x, y + 0.45, z + 0.98), (0.2, 0.6, 0.4) if (k + row) % 2 else (0.3, 0.5, 0.9),
+                bevel=0.01, emit=1.5)
+            p = Person(f"staff{row}{k}", shirt=(0.92, 0.92, 0.95), pants=(0.2, 0.2, 0.25),
+                       hair=r.choice([(0.2, 0.12, 0.06), (0.1, 0.08, 0.06), (0.7, 0.55, 0.3), (0.5, 0.5, 0.5)]),
+                       loc=(x, y - 0.25, z))
+            p.root.rotation_euler = (0, 0, math.pi)
+            staff.append(p)
+    _glow_light("mc_fill", (0, -3.5, 3.0), (0.8, 0.85, 1.0), 400.0, radius=2.0)
+    _glow_light("mc_screen", (0, 3.6, 2.2), (0.4, 0.6, 1.0), 250.0, radius=2.0)
+    return {"staff": staff}
+
+
+def screen_text(body, loc=(0, 4.39, 2.2), size=0.45, color=(1, 1, 1)):
+    t = text(body, loc, color, size=size, extrude=0.0)
+    t.data.materials[0] = unique_emit_mat(color, 4.0, "mc_text")
+    return t
+
+
+def capsule(loc, chute=True):
+    """Re-entry capsule. Returns dict(root, hatch, chute)."""
+    root = empty("capsule", loc)
+    white, dark = (0.92, 0.92, 0.9), (0.15, 0.13, 0.12)
+    cone(0.6, 0.28, 0.9, (0, 0, 0.55), white, root)
+    cyl(0.62, 0.12, (0, 0, 0.08), dark, root, verts=32)
+    cyl(0.28, 0.1, (0, 0, 1.05), (0.7, 0.7, 0.72), root, metal=0.5)
+    cyl(0.08, 0.02, (0.3, -0.37, 0.75), (0.3, 0.45, 0.6), root, rot=(math.radians(-60), 0, math.radians(-38)),
+        rough=0.1)
+    hatch = empty("hatch", (-0.2, -0.47, 0.3), root)                     # hinge on the left edge
+    box((0.36, 0.04, 0.42), (0.18, -0.02, 0.18), (0.85, 0.85, 0.83), hatch, rot=(math.radians(-17), 0, 0),
+        bevel=0.02)
+    t = text("TODD 2", (0, -0.5, 0.82), (0.15, 0.2, 0.6), size=0.09, parent=root, extrude=0)
+    t.location, t.rotation_euler = (0, -0.43, 0.8), (math.radians(72), 0, 0)
+    ch = None
+    if chute:
+        ch = empty("chute", (0, 0, 1.1), root)
+        ball(1.1, (0, 0, 1.8), (0.95, 0.45, 0.15), ch, scale=(1, 1, 0.45))
+        for a in range(4):
+            ang = a * math.pi / 2 + math.pi / 4
+            cyl(0.006, 1.7, (0.38 * math.cos(ang), 0.38 * math.sin(ang), 0.85), (0.9, 0.9, 0.9), ch,
+                rot=(math.sin(ang) * -0.45, math.cos(ang) * 0.45, 0))
+    return {"root": root, "hatch": hatch, "chute": ch}
