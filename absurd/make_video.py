@@ -323,7 +323,7 @@ def main():
             parts.append(p)
         # with --polish each line keeps <=0.05 s at its edges, so 0.2 s gaps keep every pause <= 0.3 s
         line_gap = 0.15 if args.fast else (0.2 if args.polish else GAP)
-        gaps = [line_gap] * (len(lines) - 1) + [TAIL]
+        gaps = [line_gap] * (len(lines) - 1) + [read_assign(ep_file, "TAIL", TAIL)]   # an episode may hold the end longer
         for li, sec in read_assign(ep_file, "PAUSE_AFTER", {}).items():   # e.g. the catchphrase beat
             if 1 <= li < len(lines):
                 gaps[li - 1] = sec

@@ -3159,3 +3159,210 @@ def casino_set():
                         ((2.4, 1.6, 2.4), (0.4, 0.5, 1.0), 120), ((0, -2.5, 2.0), (0.9, 0.85, 1.0), 120)):
         _glow_light("casino", loc, c, e, radius=0.5)
     return dict(table_z=0.82, wheel=wheel, slots=slots)
+
+
+# ---------------------------------------------------------------- episode 14 (huss): classroom, morgue, church
+CHALK = (0.12, 0.3, 0.2)
+CASH = (0.45, 0.72, 0.4)
+
+
+def student_desk(loc, rot_z=0.0):
+    """A school desk (top at 0.72) with its chair behind it (the chair's seat at y+0.45). Faces -Y."""
+    root = empty("desk", loc)
+    root.rotation_euler = (0, 0, rot_z)
+    box((0.7, 0.48, 0.04), (0, -0.42, 0.72), (0.78, 0.6, 0.4), root, bevel=0.01)
+    for x in (-0.31, 0.31):
+        cyl(0.015, 0.7, (x, -0.42, 0.35), (0.3, 0.3, 0.32), root, metal=0.6, rough=0.4, verts=8)
+    box((0.44, 0.42, 0.04), (0, 0.02, 0.45), (0.2, 0.42, 0.7), root, bevel=0.01)       # chair seat
+    box((0.44, 0.04, 0.34), (0, 0.24, 0.72), (0.2, 0.42, 0.7), root, bevel=0.01)       # chair back
+    for x in (-0.19, 0.19):
+        for y in (-0.16, 0.2):
+            cyl(0.012, 0.45, (x, y, 0.225), (0.3, 0.3, 0.32), root, metal=0.6, rough=0.4, verts=8)
+    return root
+
+
+def classroom_set(board="", rows=((-1.7, 1.3), (0.0, 1.3), (1.7, 1.3), (-1.7, 2.6), (0.0, 2.6), (1.7, 2.6),
+                                  (-1.7, 0.0), (1.7, 0.0))):
+    """Students face -Y, toward the chalkboard on the front wall (y=-2.9). Your desk sits at the origin.
+    Returns dict(board=chalkboard, desks=[...])."""
+    reset_scene(sky=(0.75, 0.82, 0.9), sky_strength=0.45, sun_energy=1.0, sun_angle=(55, 0, -30))
+    floor = box((14, 14, 0.2), (0, 0, -0.1), (0.72, 0.7, 0.62), bevel=0)
+    floor.data.materials[0] = checker_mat((0.78, 0.76, 0.7), (0.6, 0.62, 0.6), scale=6.0, rough=0.35)
+    wall = (0.86, 0.84, 0.72)
+    box((14, 0.2, 6), (0, -3.0, 3.0), wall, bevel=0)                                  # front wall
+    box((14, 0.2, 6), (0, 4.2, 3.0), wall, bevel=0)                                   # back wall
+    box((0.2, 14, 6), (3.6, 0, 3.0), wall, bevel=0)                                   # window wall
+    box((0.2, 14, 6), (-3.6, 0, 3.0), wall, bevel=0)
+    for y in (-1.2, 1.0, 3.2):
+        box((0.04, 1.4, 1.3), (3.48, y, 1.75), (0.75, 0.88, 1.0), bevel=0, emit=0.8)  # windows
+    box((14, 14, 0.1), (0, 0, 3.05), (0.92, 0.92, 0.9), bevel=0)                      # ceiling
+    for x in (-1.5, 1.5):
+        for y in (-1.0, 1.8):
+            box((0.4, 1.2, 0.04), (x, y, 2.99), (1, 1, 0.95), bevel=0, emit=1.2)       # strip lights
+    box((3.4, 0.06, 1.25), (0, -2.87, 1.65), (0.45, 0.32, 0.2), bevel=0.01)           # chalkboard frame
+    bd = box((3.25, 0.06, 1.1), (0, -2.85, 1.65), CHALK, bevel=0, rough=0.9)
+    box((3.3, 0.12, 0.03), (0, -2.8, 1.03), (0.45, 0.32, 0.2), bevel=0)               # chalk ledge
+    if board:
+        text(board, (-1.4, -2.81, 1.95), (0.95, 0.95, 0.92), size=0.16, rot=(math.pi / 2, 0, math.pi), extrude=0.0)
+    cyl(0.17, 0.03, (2.2, -2.88, 2.55), (0.97, 0.97, 0.97), rot=(math.pi / 2, 0, 0))      # clock
+    for k in range(2):
+        box((0.015, 0.01, 0.12 - k * 0.04), (2.2, -2.86, 2.55 + 0.05), (0.05, 0.05, 0.05), bevel=0,
+            rot=(0, k * 1.9, 0))
+    desks = [student_desk((x, y, 0)) for x, y in rows]
+    td = box((1.4, 0.7, 0.76), (-1.6, -2.0, 0.38), (0.5, 0.33, 0.2), bevel=0.02)      # teacher's desk
+    sp = bpy.data.lights.new("class", "SPOT")                     # points down: lights the room, not the ceiling
+    sp.energy, sp.color, sp.spot_size, sp.shadow_soft_size = 700, (1.0, 0.97, 0.9), math.radians(150), 1.5
+    so = bpy.data.objects.new("class", sp)
+    so.location = (0, 0.3, 2.9)
+    bpy.context.scene.collection.objects.link(so)
+    return dict(board=bd, desks=desks, teacher_desk=td)
+
+
+def board_text(body, x, z, size=0.16, color=(0.95, 0.95, 0.92)):
+    """Chalk writing on the classroom board, readable from the class (it faces +Y)."""
+    t = text(body, (x, -2.81, z), color, size=size, rot=(math.pi / 2, 0, math.pi), extrude=0.0)
+    t.data.materials[0] = unique_emit_mat(color, 0.6, "chalk")
+    return t
+
+
+def student(loc, shirt, hair=(0.25, 0.15, 0.08), look=0.0, name="kid"):
+    """A seated student facing -Y (sitting on a student_desk chair at loc). look = head turn in degrees (+ = +X)."""
+    p = Person(name, shirt=shirt, pants=(0.2, 0.22, 0.3), hair=hair, loc=loc)
+    p.pose(1, dict(POSES["sit"], head=(0, 0, look)), pelvis_z=0.47 + 0.17)
+    return p
+
+
+def cash_fan(parent, loc=(0, 0, 0), rot=(0, 0, 0), n=5):
+    """A fan of dollar bills held in a hand."""
+    root = empty("cash", loc, parent)
+    root.rotation_euler = rot
+    for k in range(n):
+        a = math.radians(-40 + k * 80 / max(1, n - 1))
+        b = box((0.07, 0.003, 0.16), (math.sin(a) * 0.06, -0.002 * k, math.cos(a) * 0.06), CASH, root,
+                rot=(0, a, 0), bevel=0)
+        del b
+    return root
+
+
+def teacher(loc, rot_z=0.0):
+    """The teacher: grey bun, glasses, mustard cardigan."""
+    p = Person("teacher", shirt=(0.85, 0.65, 0.2), pants=(0.25, 0.25, 0.3), hair=(0.55, 0.5, 0.48), loc=loc)
+    p.root.rotation_euler = (0, 0, rot_z)
+    ball(0.08, (0, 0.13, 0.3), (0.55, 0.5, 0.48), p.head)                                # bun
+    for side in (-1, 1):
+        torus(0.036, 0.006, (side * 0.062, -0.185, 0.15), (0.15, 0.15, 0.18), p.head, rot=(math.pi / 2, 0, 0))
+    return p
+
+
+def morgue_set():
+    """A cold morgue: tiles, fridge drawers, a steel table under a hanging lamp at the origin."""
+    reset_scene(sky=(0.3, 0.38, 0.45), sky_strength=0.25, sun_energy=0.25, sun_angle=(60, 0, 20))
+    floor = box((14, 14, 0.2), (0, 0, -0.1), (0.5, 0.55, 0.58), bevel=0)
+    floor.data.materials[0] = checker_mat((0.55, 0.6, 0.62), (0.42, 0.46, 0.5), scale=8.0, rough=0.3)
+    tile = (0.62, 0.72, 0.74)
+    wall = box((14, 0.2, 6), (0, 2.6, 3.0), tile, bevel=0)
+    wall.data.materials[0] = checker_mat((0.66, 0.76, 0.78), (0.58, 0.68, 0.7), scale=12.0, rough=0.3)
+    box((0.2, 14, 6), (-3.2, 0, 3.0), tile, bevel=0)
+    for c in range(4):                                                                 # fridge drawers
+        for r in range(3):
+            x, z = -1.8 + c * 0.75, 0.5 + r * 0.62
+            box((0.68, 0.06, 0.56), (x, 2.47, z), (0.72, 0.74, 0.76), bevel=0.01, metal=0.8, rough=0.3)
+            box((0.2, 0.04, 0.04), (x, 2.42, z + 0.15), (0.4, 0.4, 0.42), bevel=0.005, metal=0.9, rough=0.2)
+    box((2.0, 0.8, 0.05), (0, 0, 0.88), (0.75, 0.77, 0.8), bevel=0.01, metal=0.85, rough=0.25)   # table
+    for x in (-0.85, 0.85):
+        cyl(0.04, 0.86, (x, 0, 0.43), (0.6, 0.62, 0.65), metal=0.8, rough=0.3)
+    cyl(0.005, 0.8, (0, 0, 2.6), (0.1, 0.1, 0.1))                                       # lamp cord
+    cone(0.28, 0.06, 0.22, (0, 0, 2.15), (0.25, 0.3, 0.3), metal=0.4)
+    ball(0.07, (0, 0, 2.04), (1, 0.98, 0.9), emit=6.0)
+    lamp = bpy.data.lights.new("morgue_lamp", "SPOT")
+    lamp.energy, lamp.color, lamp.spot_size = 260, (1.0, 0.97, 0.88), math.radians(75)
+    lo = bpy.data.objects.new("morgue_lamp", lamp)
+    lo.location = (0, 0, 2.0)
+    bpy.context.scene.collection.objects.link(lo)
+    _glow_light("morgue_fill", (1.5, -2.5, 2.2), (0.6, 0.8, 1.0), 120, radius=1.5)
+
+
+def sheet_body(loc, length=1.85):
+    """A body under a white sheet on the table, head toward -X, feet with a toe tag sticking out at +X."""
+    root = empty("sheet_body", loc)
+    sheet = (0.94, 0.95, 0.96)
+    ball(0.2, (-length / 2 + 0.2, 0, 0.12), sheet, root, scale=(1.0, 1.0, 0.75))           # head
+    box((length - 0.45, 0.62, 0.22), (0.05, 0, 0.11), sheet, root, bevel=0.1)               # body
+    box((0.06, 0.66, 0.16), (length / 2 - 0.15, 0, 0.08), sheet, root, bevel=0.03)
+    for y in (-0.1, 0.1):
+        ball(0.06, (length / 2 - 0.05, y, 0.09), SKIN, root, scale=(0.9, 0.8, 1.1))           # feet
+    tag = box((0.005, 0.07, 0.04), (length / 2 + 0.02, 0.1, 0.03), (0.95, 0.85, 0.55), root, bevel=0)
+    del tag
+    return root
+
+
+def coroner(loc, rot_z=0.0):
+    """The coroner: lab coat, glasses, blue gloves."""
+    p = Person("coroner", shirt=(0.3, 0.4, 0.5), pants=(0.2, 0.22, 0.3), hair=(0.15, 0.12, 0.1), loc=loc)
+    p.root.rotation_euler = (0, 0, rot_z)
+    outfit(p, (0.95, 0.96, 0.97), name="labcoat")
+    box((0.5, 0.31, 0.3), (0, 0, -0.18), (0.95, 0.96, 0.97), p.torso, bevel=0.06)               # coat tail
+    for side in (-1, 1):
+        torus(0.036, 0.006, (side * 0.062, -0.185, 0.15), (0.1, 0.1, 0.12), p.head, rot=(math.pi / 2, 0, 0))
+    for tag in "RL":
+        ball(0.07, (0, 0, 0), (0.35, 0.55, 0.9), p.hand(tag), rough=0.3)
+    return p
+
+
+def church_set():
+    """A funeral: pews either side of a red aisle facing the altar (+Y). The coffin stands at (0, 4.6) along X,
+    the podium at (1.75, 4.5) on the altar step (z 0.3). Returns dict(coffin=root, stand_top=z, pews=[(x, y)...])."""
+    reset_scene(sky=(0.85, 0.78, 0.65), sky_strength=0.55, sun_energy=0.9, sun_angle=(50, 0, 160))
+    floor = box((20, 20, 0.2), (0, 0, -0.1), (0.55, 0.5, 0.45), bevel=0)
+    floor.data.materials[0] = checker_mat((0.6, 0.55, 0.48), (0.5, 0.45, 0.4), scale=3.0, rough=0.4)
+    box((1.2, 12, 0.01), (0, 0.5, 0.005), (0.55, 0.06, 0.08), bevel=0)                        # aisle runner
+    stone = (0.88, 0.84, 0.76)
+    box((14, 0.3, 8), (0, 6.2, 4.0), stone, bevel=0)                                          # altar wall
+    box((0.3, 20, 8), (-4.2, 0, 4.0), stone, bevel=0)
+    box((0.3, 20, 8), (4.2, 0, 4.0), stone, bevel=0)
+    glass = [(0.9, 0.2, 0.2), (0.2, 0.4, 0.9), (0.95, 0.75, 0.2), (0.3, 0.75, 0.35)]
+    for wx in (-2.4, 0.0, 2.4):                                                                # stained glass
+        for i in range(3):
+            for j in range(5):
+                box((0.28, 0.04, 0.3), (wx - 0.3 + i * 0.3, 6.04, 2.4 + j * 0.32), glass[(i + j + int(wx)) % 4],
+                    bevel=0, emit=1.6)
+        box((1.0, 0.03, 1.72), (wx, 6.06, 3.04), (0.2, 0.18, 0.15), bevel=0)
+    box((5.0, 1.9, 0.3), (0, 5.15, 0.15), (0.6, 0.45, 0.3), bevel=0.02)                         # altar step
+    wood = (0.4, 0.24, 0.12)
+    pews = []
+    for row in range(5):
+        y = 2.6 - row * 1.1
+        for side in (-1, 1):
+            x = side * 1.9
+            box((2.4, 0.42, 0.06), (x, y, 0.45), wood, bevel=0.01)
+            box((2.4, 0.06, 0.5), (x, y - 0.22, 0.75), wood, bevel=0.01)                        # backrest (toward -Y)
+            for ex in (-1.18, 1.18):
+                box((0.06, 0.5, 0.95), (x + ex, y - 0.02, 0.47), wood, bevel=0.01)
+            pews.append((x, y))
+    box((1.1, 0.6, 0.55), (0, 4.6, 0.575), (0.2, 0.15, 0.12), bevel=0.02)                       # coffin stand
+    cf = coffin((0, 4.6, 0.85), open_lid=True)
+    cf.rotation_euler = (0, 0, math.pi / 2)
+    box((1.9, 0.66, 0.05), (0, 4.6, 0.95), (0.95, 0.92, 0.9), bevel=0.01)                       # satin lining
+    for x in (-1.0, 1.0):
+        flowers((x, 4.75, 0.3), seed=int(x * 3 + 5))
+        box((0.3, 0.3, 0.3), (x, 4.75, 0.15), (0.85, 0.85, 0.82), bevel=0.02)
+        ball(0.22, (x, 4.75, 0.55), (0.95, 0.95, 0.96), seg=12, scale=(1, 1, 0.8))              # white wreath
+    pod = empty("podium", (1.75, 4.5, 0.3))
+    box((0.6, 0.45, 1.05), (0, 0, 0.52), (0.45, 0.28, 0.15), pod, bevel=0.02)
+    box((0.66, 0.5, 0.05), (0, -0.04, 1.08), (0.35, 0.2, 0.1), pod, rot=(math.radians(-18), 0, 0), bevel=0.01)
+    _glow_light("church", (0, 1.5, 4.5), (1.0, 0.9, 0.75), 900, radius=2.5)
+    _glow_light("altar", (0, 3.4, 2.8), (1.0, 0.85, 0.65), 250, radius=1.0)
+    return dict(coffin=cf, stand_top=0.85, pews=pews, podium=pod)
+
+
+def corpse(loc, rot_x=-90.0, name="you", **kw):
+    """You, lying face up in the coffin: head toward -X, root at the feet. Eyes shut, hands folded."""
+    p = Person(name, loc=loc, **kw)
+    p.root.rotation_euler = (math.radians(rot_x), 0, math.radians(90))
+    for e in p.eyes:
+        key(e, 1, scale=(1, 1, 0.1))
+    p.pose(1, CORPSE_REST)
+    return p
+
+
+CORPSE_REST = {"shoulderR": (0, -5, 0), "elbowR": (-8, 0, 0), "shoulderL": (0, 5, 0), "elbowL": (-8, 0, 0)}
