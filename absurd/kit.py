@@ -3366,3 +3366,363 @@ def corpse(loc, rot_x=-90.0, name="you", **kw):
 
 
 CORPSE_REST = {"shoulderR": (0, -5, 0), "elbowR": (-8, 0, 0), "shoulderL": (0, 5, 0), "elbowL": (-8, 0, 0)}
+
+
+# ---------------------------------------------------------------- episode 15 (late to work): office, boss, censor
+SUIT = (0.22, 0.24, 0.3)
+HAIR_BIT = (0.18, 0.12, 0.07)
+FUZZ = ((0.36, 0.24, 0.14), (0.24, 0.15, 0.08))
+
+
+def _spot(name, loc, energy, size_deg=120, soft=1.0, color=(1.0, 0.96, 0.9)):
+    sp = bpy.data.lights.new(name, "SPOT")
+    sp.energy, sp.color, sp.spot_size, sp.shadow_soft_size = energy, color, math.radians(size_deg), soft
+    so = bpy.data.objects.new(name, sp)
+    so.location = loc
+    bpy.context.scene.collection.objects.link(so)
+    return so
+
+
+def wall_clock(loc, hour=9, minute=47, rot_z=0.0):
+    """A wall clock facing -Y (rotate with rot_z). Returns (hour_hand, minute_hand) pivots: rotate about local Y."""
+    root = empty("clock", loc)
+    root.rotation_euler = (0, 0, rot_z)
+    cyl(0.24, 0.05, (0, 0, 0), (0.12, 0.12, 0.14), root, rot=(math.pi / 2, 0, 0))
+    cyl(0.21, 0.052, (0, -0.002, 0), (0.98, 0.98, 0.96), root, rot=(math.pi / 2, 0, 0))
+    for k in range(12):
+        a = k * math.pi / 6
+        box((0.012, 0.01, 0.035), (0.18 * math.sin(a), -0.03, 0.18 * math.cos(a)), (0.1, 0.1, 0.1), root,
+            rot=(0, a, 0), bevel=0)
+    hands = []
+    for length, w, ang in ((0.1, 0.022, (hour % 12 + minute / 60) * 30), (0.16, 0.014, minute * 6)):
+        pv = empty("hand", (0, -0.035 - len(hands) * 0.006, 0), root)
+        box((w, 0.006, length), (0, 0, length / 2 - 0.02), (0.08, 0.08, 0.1), pv, bevel=0)
+        pv.rotation_euler = (0, math.radians(ang), 0)
+        hands.append(pv)
+    ball(0.015, (0, -0.045, 0), (0.8, 0.15, 0.1), root)
+    return hands[0], hands[1]
+
+
+def spin_clock(hands, f0, f1, hours=6.0, start=(9, 47)):
+    """Time-lapse: the minute hand whips round `hours` times between f0 and f1."""
+    h, m = hands
+    a_m0 = start[1] * 6
+    a_h0 = (start[0] % 12 + start[1] / 60) * 30
+    for i in range(0, 9):
+        t = i / 8
+        f = int(f0 + (f1 - f0) * t)
+        key(m, f, rot=(0, math.radians(a_m0 + 360 * hours * t), 0))
+        key(h, f, rot=(0, math.radians(a_h0 + 30 * hours * t), 0))
+    for o in (h, m):
+        for fc in o.animation_data.action.fcurves:
+            for kp in fc.keyframe_points:
+                kp.interpolation = "LINEAR"
+
+
+def office_set(window="day"):
+    """The boss's corner office. The boss's chair sits at (0, 0.65) facing -Y; his desk is behind it at y=1.45.
+    Returns dict(clock=(hour, minute) hands, windows={day, dusk, night} panels)."""
+    reset_scene(sky=(0.75, 0.82, 0.9), sky_strength=0.45, sun_energy=0.8, sun_angle=(55, 0, 30))
+    floor = box((14, 14, 0.2), (0, 0, -0.1), (0.35, 0.4, 0.48), bevel=0)
+    floor.data.materials[0] = noise_mat((0.35, 0.4, 0.48), (0.3, 0.34, 0.42), scale=4.0)
+    wall = (0.82, 0.8, 0.74)
+    box((14, 0.2, 6), (0, 2.6, 3.0), wall, bevel=0)
+    box((0.2, 14, 6), (-2.7, 0, 3.0), wall, bevel=0)
+    box((0.2, 14, 6), (2.9, 0, 3.0), wall, bevel=0)
+    box((14, 14, 0.1), (0, 0, 2.85), (0.92, 0.92, 0.9), bevel=0)
+    wins = {}
+    for name, col, em in (("day", (0.55, 0.78, 1.0), 1.4), ("dusk", (1.0, 0.55, 0.3), 1.2), ("night", (0.08, 0.1, 0.25), 0.6)):
+        wins[name] = box((2.6, 0.03, 1.5), (0.6, 2.48, 1.65), col, bevel=0, emit=em)
+    for i, (x, h) in enumerate(((-0.4, 0.9), (0.0, 1.3), (0.45, 0.7), (0.9, 1.1), (1.4, 0.8), (1.75, 1.2))):
+        box((0.32, 0.02, h), (x, 2.46, 0.9 + h / 2), (0.25, 0.3, 0.38), bevel=0)                 # skyline
+    for x in (-0.72, 1.92):
+        box((0.08, 0.06, 1.6), (x, 2.45, 1.65), (0.3, 0.3, 0.32), bevel=0)
+    box((2.7, 0.06, 0.08), (0.6, 2.45, 2.44), (0.3, 0.3, 0.32), bevel=0)
+    box((2.7, 0.06, 0.08), (0.6, 2.45, 0.88), (0.3, 0.3, 0.32), bevel=0)
+    for k in ("dusk", "night"):
+        hide_until(wins[k], 10 ** 6)
+    wood = (0.4, 0.24, 0.13)
+    box((1.9, 0.85, 0.06), (0, 1.5, 0.76), wood, bevel=0.015)                                   # desk
+    box((1.85, 0.8, 0.7), (0, 1.55, 0.37), (0.33, 0.2, 0.1), bevel=0.01)
+    box((0.5, 0.04, 0.32), (0.35, 1.7, 1.0), (0.1, 0.1, 0.12), bevel=0.01)                      # monitor
+    box((0.46, 0.03, 0.28), (0.35, 1.68, 1.0), (0.3, 0.55, 0.85), bevel=0, emit=1.2)
+    np_ = box((0.42, 0.08, 0.1), (-0.45, 1.15, 0.84), (0.85, 0.7, 0.3), bevel=0.01, metal=0.7, rough=0.3)
+    del np_
+    text("BOSS", (-0.45, 1.105, 0.84), (0.1, 0.08, 0.05), size=0.065, extrude=0.0)
+    ch = empty("exec_chair", (0, 0.68, 0))                                                      # executive chair
+    box((0.62, 0.6, 0.12), (0, 0, 0.48), (0.08, 0.08, 0.09), ch, bevel=0.04)
+    box((0.62, 0.14, 0.95), (0, 0.32, 0.98), (0.08, 0.08, 0.09), ch, bevel=0.05)
+    cyl(0.04, 0.4, (0, 0, 0.22), (0.5, 0.5, 0.52), ch, metal=0.8)
+    for k in range(5):
+        a = k * 2 * math.pi / 5
+        box((0.04, 0.32, 0.03), (0.16 * math.sin(a), 0.16 * math.cos(a), 0.03), (0.4, 0.4, 0.42), ch,
+            rot=(0, 0, -a), bevel=0, metal=0.8)
+    pot = cyl(0.16, 0.36, (-2.2, 2.1, 0.18), (0.75, 0.75, 0.72))                                # plant
+    del pot
+    for k in range(6):
+        cone(0.1, 0.0, 0.7, (-2.2 + 0.08 * math.sin(k), 2.1 + 0.08 * math.cos(k), 0.7), (0.2, 0.5, 0.25),
+             rot=(0.35 * math.sin(k * 2), 0.35 * math.cos(k * 2), 0))
+    clock = wall_clock((-1.55, 2.47, 2.0))
+    _spot("office", (0, 0.2, 2.75), 650, size_deg=150, soft=1.5)
+    _glow_light("office_fill", (1.8, -2.5, 1.8), (1.0, 0.95, 0.9), 120, radius=1.5)
+    return dict(clock=clock, windows=wins, chair=ch)
+
+
+def mosaic(parent, loc, size=(0.3, 0.22, 0.24), n=(5, 4, 4), seed=1, cell=None):
+    """A chunky pixel-mosaic censor block (cubes in random skin/pink/brown tones)."""
+    r = random.Random(seed)
+    root = empty("mosaic", loc, parent)
+    pal = [(0.95, 0.75, 0.62), (0.85, 0.6, 0.5), (0.98, 0.82, 0.72), (0.75, 0.5, 0.42), (0.6, 0.4, 0.32),
+           (0.9, 0.55, 0.6), (0.35, 0.22, 0.15)]
+    sx, sy, sz = size
+    nx, ny, nz = n
+    for i in range(nx):
+        for j in range(ny):
+            for k in range(nz):
+                if 0 < i < nx - 1 and 0 < j < ny - 1 and 0 < k < nz - 1:
+                    continue                                                  # hollow: outer shell only
+                c = (sx / nx, sy / ny, sz / nz)
+                box(c, (-sx / 2 + c[0] * (i + 0.5), -sy / 2 + c[1] * (j + 0.5), -sz / 2 + c[2] * (k + 0.5)),
+                    r.choice(pal), root, bevel=0, rough=0.8)
+    return root
+
+
+def pants_down(p, pants=None, boxers=None, dots=None, seed=3):
+    """Bare legs with the trousers bunched round the ankles. boxers=colour keeps underwear on (else bare)."""
+    pants = pants or (0.2, 0.22, 0.3)
+    for tag in "RL":
+        for j in ("hip", "knee"):
+            for o in p.joints[j + tag].children:
+                if o.type == "MESH" and abs(o.location.z + (0.23 if j == "hip" else 0.22)) < 0.01:
+                    o.data.materials[0] = mat(SKIN)
+        torus(0.085, 0.04, (0, 0, -0.36), pants, p.joints["knee" + tag])                    # bunched trousers
+        torus(0.08, 0.035, (0, 0, -0.31), pants, p.joints["knee" + tag])
+    for o in p.torso.children:
+        if o.type == "MESH" and abs(o.location.z + 0.02) < 0.01:
+            o.data.materials[0] = mat(boxers if boxers else SKIN)
+    if boxers:
+        r = random.Random(seed)
+        for tag in "RL":
+            b = cyl(0.095, 0.18, (0, 0, -0.08), boxers, p.joints["hip" + tag])
+            del b
+            if dots:
+                for _ in range(5):
+                    a, z = r.uniform(0, 6.28), r.uniform(-0.15, -0.01)
+                    ball(0.022, (0.096 * math.cos(a), 0.096 * math.sin(a), z), dots, p.joints["hip" + tag],
+                         scale=(1, 1, 1), seg=8)
+        if dots:
+            for x, z in ((-0.12, 0.0), (0.1, -0.05), (0.0, 0.03), (0.16, 0.02), (-0.05, -0.06)):
+                for y in (-0.127, 0.127):
+                    ball(0.022, (x, y, z), dots, p.torso, scale=(1, 0.3, 1), seg=8)
+
+
+def boss(loc=(0, 0.68, 0), rot_z=0.0, pants_down_=True, sweater=False):
+    """The boss: bald, crooked mustache, grey suit, red tie. With pants_down_, a mosaic block covers his lap."""
+    p = Person("boss", shirt=(0.95, 0.95, 0.97), pants=SUIT, hair=SKIN, loc=loc)
+    p.root.rotation_euler = (0, 0, rot_z)
+    for side in (-1, 1):
+        ball(0.06, (side * 0.15, 0.03, 0.12), (0.45, 0.42, 0.4), p.head, scale=(0.6, 1.2, 0.7))   # side fringe
+    mustache(p)
+    if sweater:
+        out = outfit(p, FUZZ[0], name="hair_sweater")
+        for o in out:
+            o.data.materials[0] = noise_mat(FUZZ[0], FUZZ[1], scale=40.0, rough=1.0)
+        r = random.Random(4)
+        for _ in range(26):                                              # fuzz tufts
+            ball(0.03, (r.uniform(-0.24, 0.24), r.choice((-0.15, 0.15)) * r.uniform(0.9, 1.05), r.uniform(0.0, 0.6)),
+                 FUZZ[1], p.torso, seg=6)
+    else:
+        outfit(p, SUIT, name="jacket")
+        box((0.07, 0.02, 0.34), (0, -0.155, 0.38), (0.8, 0.1, 0.12), p.torso, bevel=0.005)          # tie
+        box((0.1, 0.02, 0.06), (0, -0.157, 0.56), (0.8, 0.1, 0.12), p.torso, bevel=0.01)
+        box((0.18, 0.012, 0.42), (0, -0.152, 0.38), (0.95, 0.95, 0.97), p.torso, bevel=0)          # shirt front
+    p.mosaic = None
+    if pants_down_:
+        pants_down(p, pants=SUIT)
+        p.mosaic = mosaic(p.pelvis, (0, -0.2, 0.02), size=(0.3, 0.26, 0.24))
+    return p
+
+
+SIT_SPREAD = {"hipR": (-88, 0, -20), "hipL": (-88, 0, 20), "kneeR": (88, 0, 0), "kneeL": (88, 0, 0),
+              "shoulderR": (-20, 20, 0), "elbowR": (-40, 0, 0), "shoulderL": (-20, -20, 0), "elbowL": (-40, 0, 0),
+              "_pelvis_z": 0.62}
+KNEEL = {"hipR": (-10, 0, -6), "hipL": (-10, 0, 6), "kneeR": (100, 0, 0), "kneeL": (100, 0, 0),
+         "torso": (30, 0, 0), "head": (-10, 0, 0), "shoulderR": (-75, 0, -10), "elbowR": (-35, 0, 0),
+         "shoulderL": (-70, 0, 15), "elbowL": (-40, 0, 0), "_pelvis_z": 0.5}
+
+
+def tiny_scissors(parent, loc=(0, 0, 0), rot=(0, 0, 0), s=1.0):
+    """Little grooming scissors. Returns (root, blade_a, blade_b): snip() opens and closes them."""
+    root = empty("scissors", loc, parent)
+    root.rotation_euler = rot
+    root.scale = (s, s, s)
+    blades = []
+    for side in (-1, 1):
+        b = empty("blade", (0, 0, 0), root)
+        box((0.008, 0.004, 0.09), (0, 0, 0.045), (0.85, 0.86, 0.9), b, bevel=0, metal=0.9, rough=0.15)
+        torus(0.016, 0.005, (side * 0.012, 0, -0.025), (0.9, 0.2, 0.3), b, rot=(math.pi / 2, 0, 0))
+        blades.append(b)
+    return root, blades[0], blades[1]
+
+
+def snip(sc, f0, f1, rate=4, wide=22):
+    _, a, b = sc
+    f, open_ = f0, True
+    while f <= f1:
+        ang = math.radians(wide if open_ else 2)
+        key(a, f, rot=(0, ang, 0))
+        key(b, f, rot=(0, -ang, 0))
+        open_ = not open_
+        f += rate // 2 or 1
+
+
+def hair_bits(loc, f0, f1, every=2, seed=6, spread=0.35, floor=0.01, color=HAIR_BIT, n_max=70):
+    """Hair confetti: little curls pop from loc and drift to the floor (and stay there)."""
+    r = random.Random(seed)
+    out = []
+    f = f0
+    while f < f1 and len(out) < n_max:
+        h = box((0.035, 0.004, 0.006), loc, color, rot=(r.uniform(0, 3), r.uniform(0, 3), r.uniform(0, 3)), bevel=0)
+        key(h, 1, scale=0.001)
+        key(h, f - 1, scale=0.001)
+        key(h, f, scale=1.0)
+        dest = (loc[0] + r.uniform(-spread, spread), loc[1] + r.uniform(-spread, spread * 0.6), floor)
+        fly(h, f, f + r.randint(14, 22), loc, dest, arc=r.uniform(0.05, 0.2),
+            spin=(r.uniform(-400, 400), r.uniform(-400, 400), r.uniform(-400, 400)))
+        out.append(h)
+        f += every
+    return out
+
+
+def hair_pile(loc, f0, f1, top=0.55, r=0.6):
+    """A heap of hair that grows from nothing to `top` metres between f0 and f1."""
+    root = empty("hair_pile", loc)
+    m = noise_mat(HAIR_BIT, (0.1, 0.06, 0.03), scale=60.0, rough=1.0)
+    b = ball(r, (0, 0, 0), HAIR_BIT, root, scale=(1, 1, top / r), seg=20)
+    b.data.materials[0] = m
+    for k in range(9):
+        a = k * 0.7
+        t = ball(r * 0.35, (r * 0.7 * math.cos(a), r * 0.7 * math.sin(a), 0.0), HAIR_BIT, root, seg=10)
+        t.data.materials[0] = m
+    key(root, 1, scale=(0.001, 0.001, 0.001))
+    key(root, f0, scale=(0.15, 0.15, 0.08))
+    key(root, f1, scale=(1, 1, 1))
+    return root
+
+
+def car(loc, rot_z=0.0, color=(0.75, 0.1, 0.12)):
+    root = empty("car", loc)
+    root.rotation_euler = (0, 0, rot_z)
+    box((1.7, 3.9, 0.6), (0, 0, 0.55), color, root, bevel=0.12, metal=0.3, rough=0.3)
+    box((1.5, 2.0, 0.55), (0, 0.25, 1.05), color, root, bevel=0.15, metal=0.3, rough=0.3)
+    box((1.52, 1.8, 0.4), (0, 0.25, 1.07), (0.15, 0.2, 0.28), root, bevel=0.1, rough=0.1)
+    for x in (-0.8, 0.8):
+        for y in (-1.25, 1.25):
+            cyl(0.33, 0.24, (x, y, 0.33), (0.08, 0.08, 0.08), root, rot=(0, math.pi / 2, 0))
+    return root
+
+
+def parking_set(sign="RESERVED\nCERTIFIED\nDUMBASS"):
+    """Office parking lot. Spots run along X; your empty spot is at x=0 with its sign at y=2.4."""
+    reset_scene(sky=(0.45, 0.65, 0.95), sky_strength=0.8, sun_energy=2.4, sun_angle=(50, 0, 30))
+    lot = box((40, 40, 0.2), (0, 0, -0.1), (0.25, 0.25, 0.27), bevel=0)
+    lot.data.materials[0] = noise_mat((0.27, 0.27, 0.29), (0.2, 0.2, 0.22), scale=8.0, rough=0.9)
+    for x in (-3.9, -1.3, 1.3, 3.9):
+        box((0.12, 4.6, 0.012), (x, 0.0, 0.006), (0.95, 0.95, 0.92), bevel=0)
+    for x in (-2.6, 0.0, 2.6):
+        box((1.6, 0.18, 0.12), (x, 2.0, 0.06), (0.7, 0.7, 0.68), bevel=0.02)                     # wheel stop
+    box((40, 0.4, 0.15), (0, 2.6, 0.075), (0.6, 0.6, 0.58), bevel=0)                              # curb
+    bld = box((30, 1.0, 9), (0, 6.0, 4.5), (0.72, 0.74, 0.78), bevel=0)
+    del bld
+    for x in range(-12, 13, 2):
+        for z in (1.6, 3.6, 5.6, 7.6):
+            box((1.3, 0.05, 1.1), (x, 5.48, z), (0.4, 0.6, 0.8), bevel=0, rough=0.1, metal=0.3)
+    box((3.0, 0.06, 0.6), (0, 5.45, 0.9), (0.15, 0.15, 0.17), bevel=0)
+    text("MEGACORP", (0, 5.41, 0.9), (0.95, 0.95, 0.95), size=0.38, extrude=0.0)
+    cyl(0.04, 2.6, (0, 2.4, 1.3), (0.5, 0.5, 0.52), metal=0.8)                                    # sign post
+    box((1.15, 0.04, 0.85), (0, 2.37, 2.35), (0.97, 0.97, 0.97), bevel=0.01)
+    box((1.09, 0.03, 0.79), (0, 2.355, 2.35), (0.1, 0.25, 0.65), bevel=0)
+    t = text(sign, (0, 2.335, 2.35), (1, 1, 1), size=0.15, extrude=0.0)
+    t.data.align_y = "CENTER"
+    for x, c in ((-2.6, (0.85, 0.75, 0.2)), (2.6, (0.15, 0.2, 0.25))):
+        car((x, 0.0, 0), color=c)
+
+
+def coworker(loc, rot_z=0.0, shirt=(0.6, 0.7, 0.8), boxers=(0.9, 0.3, 0.35), dots=None, hair=(0.25, 0.15, 0.08),
+             name="cow"):
+    """An office worker with their trousers round their ankles and their boxers out."""
+    p = Person(name, shirt=shirt, pants=(0.2, 0.22, 0.3), hair=hair, loc=loc)
+    p.root.rotation_euler = (0, 0, rot_z)
+    box((0.07, 0.02, 0.3), (0, -0.14, 0.4), (0.2, 0.25, 0.5), p.torso, bevel=0.005)                # tie
+    pants_down(p, boxers=boxers, dots=dots)
+    p.pose(1, "stand")
+    return p
+
+
+def cubicles(origin=(0, 0, 0), n=4, label="BALL HAIR\nDEPT."):
+    """A row of grey cubicles along X (openings facing -Y); the last one (+X end) is yours, with a sign."""
+    ox, oy, oz = origin
+    grey = (0.6, 0.62, 0.66)
+    for k in range(n + 1):
+        box((0.06, 1.6, 1.4), (ox + k * 1.8, oy + 0.4, 0.7), grey, bevel=0.01)
+    box((1.8 * n, 0.06, 1.4), (ox + 0.9 * n, oy + 1.2, 0.7), grey, bevel=0.01)
+    for k in range(n):
+        box((1.2, 0.6, 0.05), (ox + 0.9 + k * 1.8, oy + 0.85, 0.74), (0.85, 0.85, 0.82), bevel=0.01)
+        box((0.4, 0.04, 0.28), (ox + 0.9 + k * 1.8, oy + 1.05, 0.95), (0.1, 0.1, 0.12), bevel=0.01)
+    sx = ox + 0.9 + (n - 1) * 1.8
+    box((0.9, 0.04, 0.5), (sx, oy - 0.35, 1.75), (0.95, 0.85, 0.2), bevel=0.01)
+    cyl(0.015, 0.4, (sx - 0.35, oy - 0.35, 1.3), (0.4, 0.4, 0.42))
+    cyl(0.015, 0.4, (sx + 0.35, oy - 0.35, 1.3), (0.4, 0.4, 0.42))
+    text(label, (sx, oy - 0.375, 1.75), (0.1, 0.08, 0.05), size=0.1, extrude=0.0)
+
+
+def open_office_set():
+    reset_scene(sky=(0.75, 0.82, 0.9), sky_strength=0.45, sun_energy=0.8, sun_angle=(55, 0, 30))
+    floor = box((40, 40, 0.2), (0, 0, -0.1), (0.35, 0.4, 0.48), bevel=0)
+    floor.data.materials[0] = noise_mat((0.35, 0.4, 0.48), (0.3, 0.34, 0.42), scale=4.0)
+    box((40, 0.2, 6), (0, 3.2, 3.0), (0.82, 0.8, 0.74), bevel=0)
+    box((40, 40, 0.1), (0, 0, 2.85), (0.92, 0.92, 0.9), bevel=0)
+    for x in (-3, 0, 3, 6):
+        box((0.5, 1.4, 0.04), (x, 0.5, 2.79), (1, 1, 0.95), bevel=0, emit=1.2)
+    _spot("open_office", (1.5, -0.5, 2.75), 900, size_deg=160, soft=2.0)
+    _glow_light("open_fill", (1.5, -4.0, 1.8), (1.0, 0.95, 0.9), 200, radius=2.0)
+
+
+def stamp(parent, loc=(0, 0, 0), rot=(0, 0, 0)):
+    root = empty("stamp", loc, parent)
+    root.rotation_euler = rot
+    cyl(0.025, 0.1, (0, 0, 0.06), (0.15, 0.1, 0.08), root)
+    ball(0.035, (0, 0, 0.12), (0.15, 0.1, 0.08), root)
+    box((0.09, 0.06, 0.03), (0, 0, 0.0), (0.7, 0.1, 0.1), root, bevel=0.005)
+    return root
+
+
+def rocking_chair(loc, rot_z=0.0, color=(0.45, 0.28, 0.15)):
+    """Seat at 0.45, facing -Y. Rock it by keying root rot x."""
+    root = empty("rocker", loc)
+    root.rotation_euler = (0, 0, rot_z)
+    box((0.5, 0.48, 0.05), (0, 0, 0.45), color, root, bevel=0.01)
+    box((0.5, 0.05, 0.7), (0, 0.24, 0.85), color, root, bevel=0.01, rot=(math.radians(-10), 0, 0))
+    for x in (-0.23, 0.23):
+        for y in (-0.18, 0.18):
+            box((0.04, 0.04, 0.4), (x, y, 0.25), color, root, bevel=0.005)
+        for k in range(7):                                                   # curved runner
+            t = (k - 3) / 3.0
+            box((0.04, 0.16, 0.03), (x, t * 0.42, 0.05 + 0.06 * t * t), color, root,
+                rot=(math.atan(0.12 * t / 0.42 * 3), 0, 0), bevel=0)
+        box((0.04, 0.45, 0.04), (x, 0.0, 0.68), color, root, bevel=0.005)    # arm rest
+    return root
+
+
+def hair_sweater_wip(parent, loc=(0, 0, 0)):
+    """A half-knitted hairy sweater hanging from knitting needles."""
+    root = empty("sweater", loc, parent)
+    m = noise_mat(FUZZ[0], FUZZ[1], scale=40.0, rough=1.0)
+    for size, l in (((0.36, 0.06, 0.3), (0, 0, -0.17)), ((0.12, 0.06, 0.24), (-0.22, 0, -0.12)),
+                    ((0.12, 0.06, 0.24), (0.22, 0, -0.12))):
+        b = box(size, l, FUZZ[0], root, bevel=0.03)
+        b.data.materials[0] = m
+    for side in (-1, 1):
+        cyl(0.006, 0.36, (side * 0.06, 0, 0.02), (0.75, 0.75, 0.8), root, rot=(0, math.radians(90 + side * 20), 0),
+            metal=0.8)
+    return root
