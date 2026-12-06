@@ -2668,3 +2668,213 @@ def capsule(loc, chute=True):
             cyl(0.006, 1.7, (0.38 * math.cos(ang), 0.38 * math.sin(ang), 0.85), (0.9, 0.9, 0.9), ch,
                 rot=(math.sin(ang) * -0.45, math.cos(ang) * 0.45, 0))
     return {"root": root, "hatch": hatch, "chute": ch}
+
+
+# ---------------------------------------------------------------- episode 12 (the shower)
+HAZMAT = (0.98, 0.82, 0.12)
+CURTAIN = (0.98, 0.85, 0.3)
+CRUST = (0.42, 0.3, 0.16)
+TUB_TOP = 0.55
+
+
+def hazmat(person):
+    """Hood, face rim and respirator on a Person built with yellow shirt/pants."""
+    h = person.head
+    ball(0.2, (0, 0.05, 0.15), HAZMAT, h, scale=(1.06, 1.0, 1.08), rough=0.35)
+    torus(0.13, 0.022, (0, -0.16, 0.13), (0.15, 0.15, 0.17), h, rot=(math.pi / 2, 0, 0)).scale = (1, 1.25, 1)
+    cyl(0.045, 0.06, (0, -0.19, 0.05), (0.2, 0.2, 0.22), h, rot=(math.pi / 2, 0, 0))
+    for s in (-1, 1):
+        cyl(0.035, 0.05, (s * 0.07, -0.18, 0.03), (0.35, 0.35, 0.38), h, rot=(math.pi / 2, 0, s * 0.5))
+    for tag in "RL":                                       # gloves
+        ball(0.075, (0, 0, 0), (0.15, 0.45, 0.2), person.hand(tag))
+
+
+def clipboard(parent=None, loc=(0, 0, 0), rot=(0, 0, 0), label="SHOWER\nLOG"):
+    root = empty("clipboard", loc, parent)
+    root.rotation_euler = rot
+    box((0.22, 0.012, 0.3), (0, 0, 0), (0.55, 0.38, 0.22), root, bevel=0.005)
+    box((0.19, 0.006, 0.24), (0, -0.008, -0.01), (0.98, 0.98, 0.95), root, bevel=0)
+    box((0.08, 0.02, 0.03), (0, -0.01, 0.15), (0.75, 0.75, 0.78), root, bevel=0.005, metal=0.7)
+    text(label, (0, -0.013, 0.05), (0.1, 0.1, 0.12), size=0.035, parent=root, extrude=0.0)
+    for i in range(4):
+        box((0.12, 0.003, 0.006), (0, -0.012, -0.03 - i * 0.03), (0.3, 0.3, 0.35), root, bevel=0)
+    return root
+
+
+def stink_lines(loc, f0, f1, n=3, spread=0.25, seed=1, period=24, rise=0.6, color=(0.45, 0.85, 0.2), size=1.0):
+    """Wavy green cartoon stink lines that keep curling upward from loc."""
+    r = random.Random(seed)
+    m = mat(color, emit=1.2)
+    for k in range(n):
+        root = empty("stink", loc)
+        root.scale = (size, size, size)
+        for i in range(5):
+            o = cyl(0.012, 0.075, (0, 0, i * 0.065), color, root, rot=(0, 0.55 * (1 if i % 2 else -1), 0), verts=8)
+            o.data.materials[0] = m
+        x0 = loc[0] + r.uniform(-spread, spread)
+        y0 = loc[1] + r.uniform(-spread, spread)
+        rz = r.uniform(0, math.pi)
+        f = f0 - r.randint(0, period)
+        while f < f1:
+            key(root, max(1, f), loc=(x0, y0, loc[2]), rot=(0, 0, rz), scale=0.001)
+            key(root, max(1, f) + 4, scale=size)
+            key(root, max(1, f) + period - 4, loc=(x0 + 0.08, y0, loc[2] + rise), rot=(0, 0, rz + 0.6), scale=size)
+            key(root, max(1, f) + period - 1, scale=0.001)
+            f += period
+
+
+def flies(head, f0, f1, n=5, r=0.32, z=0.25, seed=2):
+    """Little flies orbiting a head (head-space)."""
+    rr = random.Random(seed)
+    for k in range(n):
+        fly_ = empty("fly", (0, 0, z), head)
+        ball(0.018, (0, 0, 0), (0.05, 0.05, 0.05), fly_, seg=8)
+        for s in (-1, 1):
+            ball(0.014, (s * 0.016, 0, 0.012), (0.9, 0.95, 1.0), fly_, scale=(1, 0.4, 0.3), seg=8, emit=0.5)
+        ph, rad, zz, sp = rr.uniform(0, 6.28), r * rr.uniform(0.8, 1.2), z + rr.uniform(-0.12, 0.15), rr.uniform(0.35, 0.5)
+        for f in range(f0, f1 + 1, 2):
+            a = ph + (f - f0) * sp * (1 if k % 2 else -1)
+            key(fly_, f, loc=(rad * math.cos(a), rad * math.sin(a), zz + 0.04 * math.sin(f * 0.9 + k)))
+
+
+def shower_curtain(y0=-0.95, y1=0.8, x=-0.52):
+    """A closed curtain on the tub rod. Returns the list of folds (animate with open_curtain)."""
+    folds = []
+    n = int((y1 - y0) / 0.07) + 1
+    for i in range(n):
+        y = y0 + i * (y1 - y0) / (n - 1)
+        folds.append(cyl(0.05, 1.5, (x + 0.02 * (i % 2), y, 1.33), CURTAIN, rough=0.8))
+    for i in range(0, n, 3):                                   # rings
+        torus(0.025, 0.006, (x, folds[i].location.y, 2.1), (0.8, 0.8, 0.82), rot=(0, math.pi / 2, 0), metal=0.8)
+    return folds
+
+
+def open_curtain(folds, f0, f1, to_y=0.8):
+    for i, o in enumerate(folds):
+        key(o, f0, loc=o.location.copy())
+        key(o, f1, loc=(o.location.x, to_y - 0.012 * (len(folds) - i), o.location.z))
+
+
+def showerhead(loc=(-1.17, 0.15, 2.05)):
+    root = empty("showerhead", loc)
+    chrome = (0.82, 0.82, 0.85)
+    cyl(0.015, 0.22, (0.1, 0, 0), chrome, root, rot=(0, math.pi / 2, 0), metal=0.9, rough=0.2)
+    cone(0.03, 0.08, 0.07, (0.24, 0, -0.03), chrome, root, rot=(0, math.radians(-150), 0), metal=0.9, rough=0.2)
+    return root
+
+
+def shower_water(f0, f1, top=(-0.93, 0.15, 1.98), bottom_z=TUB_TOP, n=16, spread=0.12, seed=3, color=(0.65, 0.85, 1.0)):
+    """Falling water: thin glossy streaks that flicker down. Returns the root empty (scale it to 0 to turn off)."""
+    rr = random.Random(seed)
+    root = empty("water", (0, 0, 0))
+    m = mat(color, rough=0.05, emit=0.4)
+    L = top[2] - bottom_z
+    for k in range(n):
+        dx, dy = rr.uniform(-spread, spread), rr.uniform(-spread, spread)
+        o = cyl(0.006, L * 0.35, (top[0] + dx, top[1] + dy, top[2] - L * 0.2), color, root, verts=6)
+        o.data.materials[0] = m
+        ph = rr.randint(0, 5)
+        for f in range(f0, f1 + 1, 2):
+            t = ((f + ph * 2) % 12) / 12
+            key(o, f, loc=(top[0] + dx * (1 + t), top[1] + dy * (1 + t), top[2] - L * 0.18 - t * L * 0.65))
+    return root
+
+
+def umbrella(parent=None, loc=(0, 0, 0), rot=(0, 0, 0), s=1.0, color=(0.2, 0.35, 0.85)):
+    """Shaft along local +Z from the hand. Returns (root, canopy)."""
+    root = empty("umbrella", loc, parent)
+    root.rotation_euler = rot
+    root.scale = (s, s, s)
+    cyl(0.01, 0.75, (0, 0, 0.3), (0.2, 0.2, 0.22), root, metal=0.5)
+    torus(0.04, 0.01, (0.04, 0, -0.07), (0.3, 0.2, 0.12), root, rot=(math.pi / 2, 0, 0))   # J handle
+    canopy = empty("canopy", (0, 0, 0.62), root)
+    cone(0.42, 0.0, 0.2, (0, 0, 0.0), color, canopy, rough=0.5)
+    for i in range(8):                                     # ribs
+        a = i * math.pi / 4
+        box((0.42, 0.012, 0.012), (0.21 * math.cos(a), 0.21 * math.sin(a), 0.0), (0.95, 0.95, 0.95), canopy,
+            rot=(0, math.atan2(0.2, 0.42), a), bevel=0)
+    ball(0.02, (0, 0, 0.11), (0.95, 0.95, 0.95), canopy)
+    return root, canopy
+
+
+def outfit(p, top, bottom=None, hood=None, sleeves=True, rough=0.6, name="outfit"):
+    """Clothes over a Person: a bigger torso shell, long sleeves, optional pant legs and hood.
+    Returns every piece (each parented to a joint) so they can be hidden/shown together."""
+    out = [box((0.5, 0.3, 0.65), (0, 0, 0.31), top, p.torso, bevel=0.09, rough=rough)]
+    out.append(box((0.48, 0.29, 0.16), (0, 0, -0.02), bottom or top, p.torso, bevel=0.05, rough=rough))
+    if sleeves:
+        for tag in "RL":
+            out.append(cyl(0.074, 0.35, (0, 0, -0.17), top, p.joints["shoulder" + tag], rough=rough))
+            out.append(cyl(0.064, 0.27, (0, 0, -0.13), top, p.joints["elbow" + tag], rough=rough))
+    if bottom is not None:
+        for tag in "RL":
+            out.append(cyl(0.094, 0.47, (0, 0, -0.23), bottom, p.joints["hip" + tag], rough=rough))
+            out.append(cyl(0.084, 0.4, (0, 0, -0.2), bottom, p.joints["knee" + tag], rough=rough))
+    if hood is not None:
+        out.append(ball(0.2, (0, 0.06, 0.15), hood, p.head, scale=(1.05, 1.0, 1.06), rough=rough))
+    for o in out:
+        o.name = name
+    return out
+
+
+def show_from(objs, frame, show=True):
+    for o in objs:
+        hide_until(o, frame, show)
+
+
+def dive_mask(p):
+    """Scuba mask + snorkel on a head. Returns the pieces."""
+    h = p.head
+    out = [torus(0.1, 0.02, (0, -0.17, 0.15), (0.1, 0.1, 0.12), h, rot=(math.pi / 2, 0, 0))]
+    out[0].scale = (1.15, 0.7, 1)
+    out.append(box((0.24, 0.02, 0.012), (0, -0.19, 0.205), (0.1, 0.1, 0.12), h, bevel=0.004))
+    out.append(cyl(0.018, 0.42, (0.13, -0.08, 0.3), (1.0, 0.85, 0.1), h, rot=(0.25, 0, 0)))
+    out.append(cyl(0.018, 0.1, (0.07, -0.19, 0.05), (1.0, 0.85, 0.1), h, rot=(0, math.pi / 2, 0)))
+    return out
+
+
+def crusty(p, skip=None, seed=5):
+    """Turn a Person into a crust shell: every mesh goes crusty brown, plus lumps."""
+    m = noise_mat(CRUST, (0.3, 0.2, 0.1), scale=8.0, rough=0.95)
+    skip_set = set(skip.children_recursive) | {skip} if skip is not None else set()
+    for o in p.root.children_recursive:
+        if o.type == "MESH" and o not in skip_set:
+            o.data.materials.clear()
+            o.data.materials.append(m)
+    r = random.Random(seed)
+    for _ in range(14):
+        ball(r.uniform(0.03, 0.06), (r.uniform(-0.2, 0.2), -0.13, r.uniform(0.05, 0.6)), (0.35, 0.25, 0.12),
+             p.torso, scale=(1, 0.5, 1), seg=10)
+
+
+def cockpit(loc, rot_z=0.0):
+    """A tiny pilot seat with a steering wheel and control panel (faces -Y). Returns dict(root, wheel)."""
+    root = empty("cockpit", loc)
+    root.rotation_euler = (0, 0, rot_z)
+    steel = (0.6, 0.62, 0.66)
+    cyl(0.02, 0.9, (0, 0.05, -0.45), steel, root, metal=0.7)                                  # pole
+    box((0.22, 0.2, 0.04), (0, 0.02, 0.0), (0.75, 0.15, 0.15), root, bevel=0.015)            # seat
+    box((0.22, 0.04, 0.22), (0, 0.12, 0.11), (0.75, 0.15, 0.15), root, bevel=0.015)          # backrest
+    box((0.34, 0.1, 0.12), (0, -0.2, 0.1), (0.25, 0.27, 0.3), root, bevel=0.02, metal=0.3)   # panel
+    for i, c in enumerate([(1, 0.2, 0.2), (0.2, 1, 0.3), (1, 0.85, 0.2), (0.3, 0.6, 1)]):
+        cyl(0.012, 0.012, (-0.1 + i * 0.065, -0.24, 0.165), c, root, emit=2.5)
+    for s in (-1, 1):                                                                         # levers
+        cyl(0.007, 0.12, (s * 0.15, -0.2, 0.2), steel, root, rot=(0.3, 0, 0), metal=0.7)
+        ball(0.016, (s * 0.15, -0.218, 0.26), (0.85, 0.1, 0.1), root)
+    col = cyl(0.01, 0.12, (0, -0.15, 0.17), steel, root, rot=(0.6, 0, 0), metal=0.7)
+    tilt = empty("wheel_tilt", (0, -0.12, 0.22), root)
+    tilt.rotation_euler = (0.6 + math.pi / 2, 0, 0)
+    wheel = empty("wheel", (0, 0, 0), tilt)                 # spin this one about its local Z
+    torus(0.06, 0.01, (0, 0, 0), (0.15, 0.15, 0.17), wheel)
+    box((0.12, 0.012, 0.012), (0, 0, 0), (0.15, 0.15, 0.17), wheel, bevel=0)
+    del col
+    return dict(root=root, wheel=wheel)
+
+
+def vet_card(loc, rot=(0, 0, 0), parent=None):
+    root = empty("vet_card", loc, parent)
+    root.rotation_euler = rot
+    box((0.3, 0.18, 0.006), (0, 0, 0), (0.98, 0.98, 0.95), root, bevel=0.003)
+    text("DR. PAWS VET", (0, 0.035, 0.004), (0.15, 0.35, 0.6), size=0.035, parent=root, rot=(0, 0, 0), extrude=0.0)
+    text("PUT-DOWNS $49", (0, -0.03, 0.004), (0.8, 0.15, 0.15), size=0.03, parent=root, rot=(0, 0, 0), extrude=0.0)
+    return root
