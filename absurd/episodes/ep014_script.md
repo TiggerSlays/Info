@@ -2,7 +2,7 @@
 
 **Post title:** Tag the friend who does this in class 🥊
 **Format:** random escalation, made to match ep008, with the "certified dumbass" signature (STYLE.md rule 10).
-**Voice:** Dan, `eleven_v4`, one take per line, normal speed, `--polish --fast`, `PAUSE_AFTER = {4: 0.7}`.
+**Voice:** Dan, `eleven_v4`, one take per line, normal speed, `--polish --fast`.
 **Sounds:** myinstants (pin the clips at build time).
 **Length:** 10 lines, 83 words, aiming for 32–36 s. "Huss" is the shadowboxing sound from the meme (spelled so Dan doesn't say "hush" like he's shushing someone).
 
@@ -18,7 +18,7 @@ A classroom mid-lesson. Todd standing next to your desk, throwing fast jabs that
 | 1 | You're in class, and your friend Todd just starts randomly shadowboxing you. | **HOOK:** Todd jabbing the air an inch from your face, bowl level. The class turns around. | Swoosh punches |
 | 2 | Huss! Huss! Huss! Huss! | Close on Todd, one jab per "Huss", dead-eyed, chewing. Hair flicks with each punch. | A whoosh on every "Huss" |
 | 3 | The teacher doesn't stop him. She's placing bets. | The teacher at her desk, fanning out cash, writing odds on the chalkboard: TODD 1:5. | Cash register |
-| 4 | And you, being a certified dumbass, | **SIGNATURE:** snap zoom into your face, fists up, crossed eyes, tongue out. Dan pauses. | Taco Bell bong |
+| 4 | And you, being a certified dumbass, | **SIGNATURE:** snap zoom into your face, fists up, crossed eyes, tongue out. | Taco Bell bong |
 | 5 | shadowbox him back. Todd dodges a punch you never even fucking threw. | You flail at the air from three feet away. Todd leans back in slow motion like Neo, bowl still level. | Matrix slow-mo whoosh |
 | 6 | Then he hits you with one that never landed. You drop dead. | Todd's fist stops an inch from your nose. Beat. You fall straight back like a plank. | Vine boom, body thud |
 | 7 | The coroner is confused. Cause of death: Huss. | A coroner under a lamp writes on a clipboard. Close-up of the form: CAUSE OF DEATH: HUSS. | Record scratch on "Huss" |
@@ -32,7 +32,7 @@ A classroom mid-lesson. Todd standing next to your desk, throwing fast jabs that
 - **The quotable line:** "Huss! Huss! Huss! Huss!" in line 2, then the callback at the funeral (line 9). People will comment it.
 - **Dark punchline:** you die from a punch that never touched you, and the official cause of death is "Huss".
 - **Loop:** Todd dodges a punch that never happened (line 5), and at the end your corpse dodges one (line 10).
-- **Signature:** "And you, being a certified dumbass," with the snap zoom and pause on line 4.
+- **Signature:** "And you, being a certified dumbass," with the snap zoom on line 4.
 - **Swearing on the beats:** "never even fucking threw", "the fucking eulogy", "your dead body fucking dodges". Line 1 stays clean for YouTube Shorts.
 - **Callbacks:** Todd's level cereal bowl, Todd's mom, the pigeon.
 

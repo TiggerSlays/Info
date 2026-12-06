@@ -41,7 +41,6 @@ LINES = [
     "And your dead body fucking dodges.",
 ]
 
-PAUSE_AFTER = {4: 0.7}          # the signature beat after "certified dumbass,"
 TAIL = 2.2                      # hold the freeze frame for the "oh hell nah"
 
 GUY = dict(shirt=(0.3, 0.5, 0.78), pants=(0.22, 0.32, 0.58))

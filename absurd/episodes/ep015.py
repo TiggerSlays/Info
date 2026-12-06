@@ -39,7 +39,6 @@ LINES = [
     "Next morning, you're late again. Your boss is already pantsless.",
 ]
 
-PAUSE_AFTER = {4: 0.7}          # the signature beat after "certified dumbass,"
 TAIL = 2.0                      # hold the freeze frame for the "oh no no no"
 
 GUY = dict(shirt=(0.3, 0.5, 0.78), pants=(0.22, 0.32, 0.58))
