@@ -2878,3 +2878,284 @@ def vet_card(loc, rot=(0, 0, 0), parent=None):
     text("DR. PAWS VET", (0, 0.035, 0.004), (0.15, 0.35, 0.6), size=0.035, parent=root, rot=(0, 0, 0), extrude=0.0)
     text("PUT-DOWNS $49", (0, -0.03, 0.004), (0.8, 0.15, 0.15), size=0.03, parent=root, rot=(0, 0, 0), extrude=0.0)
     return root
+
+
+# ---------------------------------------------------------------- SIGNATURE: "certified dumbass" (every episode)
+DUMBASS_STING = "mi:/media/sounds/tacobellsound.mp3"
+
+
+def dumb_face(p, frame, hold=None):
+    """The certified-dumbass face on any Person: crossed eyes, tongue out, mouth hanging open, one brow up."""
+    for side, e in zip((-1, 1), p.eyes):
+        key(e, frame - 1, loc=(side * 0.062, -0.172, 0.148))
+        key(e, frame, loc=(side * 0.04, -0.172, 0.15))
+    key(p.mouth, frame - 1, scale=(1, 1, 1))
+    key(p.mouth, frame, scale=(1.3, 1, 5.5))
+    tongue = ball(0.035, (0.015, -0.17, 0.03), (0.92, 0.4, 0.45), p.head, scale=(1, 1.2, 0.5), rough=0.3)
+    key(tongue, 1, scale=0.001)
+    key(tongue, frame - 1, scale=0.001)
+    key(tongue, frame + 1, scale=(1, 1.2, 0.5))
+    for side, b in zip((-1, 1), p.brows):
+        key(b, frame - 1, loc=(side * 0.065, -0.162, 0.215), rot=(0, 0, 0))
+        key(b, frame, loc=(side * 0.065, -0.162, 0.215 + (0.045 if side > 0 else -0.005)), rot=(0, side * 0.3, 0))
+    if hold is not None:                       # back to normal after the beat
+        for side, e in zip((-1, 1), p.eyes):
+            key(e, hold, loc=(side * 0.04, -0.172, 0.15))
+            key(e, hold + 2, loc=(side * 0.062, -0.172, 0.148))
+        key(p.mouth, hold, scale=(1.3, 1, 5.5))
+        key(p.mouth, hold + 2, scale=(1, 1, 1))
+        key(tongue, hold, scale=(1, 1.2, 0.5))
+        key(tongue, hold + 2, scale=0.001)
+    return tongue
+
+
+def dumbass_zoom(cam, tgt, head, frame, dist=0.62, snap=3):
+    """The signature snap zoom: camera slams into an extreme close-up of `head` over `snap` frames, then holds."""
+    bpy.context.scene.frame_set(max(1, frame - 1))
+    c0, t0 = cam.location.copy(), tgt.location.copy()
+    hp = world_pos(head, frame) + Vector((0, 0, 0.12))
+    d = (c0 - hp)
+    d.z = d.z * 0.3
+    d = d.normalized()
+    key(cam, frame - 1, loc=c0)
+    key(tgt, frame - 1, loc=t0)
+    key(cam, frame + snap, loc=hp + d * dist)
+    key(tgt, frame + snap, loc=hp)
+    for fc in (cam.animation_data.action.fcurves if cam.animation_data else []):
+        for kp in fc.keyframe_points:
+            if frame - 1 <= kp.co.x <= frame + snap:
+                kp.interpolation = "LINEAR"
+    return hp + d * dist, hp
+
+
+# ---------------------------------------------------------------- episode 13 (neighbour Wi-Fi)
+POLICE = (0.1, 0.14, 0.32)
+
+
+def laptop(loc, rot_z=0.0, open_deg=105, screen=(0.85, 0.92, 1.0), parent=None, s=1.0):
+    """A laptop facing -Y (screen toward -Y viewer). Returns dict(root, lid, screen). Screen content goes on `screen`
+    (local +Z out of the screen? no: children placed at y=-0.006 in screen space face -Y)."""
+    root = empty("laptop", loc, parent)
+    root.rotation_euler = (0, 0, rot_z)
+    root.scale = (s, s, s)
+    box((0.34, 0.24, 0.018), (0, 0, 0.009), (0.7, 0.72, 0.75), root, bevel=0.006, metal=0.5, rough=0.35)
+    box((0.3, 0.1, 0.002), (0, -0.03, 0.019), (0.15, 0.15, 0.17), root, bevel=0)               # keys
+    lid = empty("lid", (0, 0.12, 0.018), root)
+    lid.rotation_euler = (math.radians(90 - open_deg), 0, 0)          # leans back, away from the viewer
+    box((0.34, 0.012, 0.23), (0, 0, 0.115), (0.7, 0.72, 0.75), lid, bevel=0.006, metal=0.5, rough=0.35)
+    scr = box((0.31, 0.002, 0.2), (0, -0.007, 0.115), screen, lid, bevel=0)
+    scr.data.materials[0] = unique_emit_mat(screen, 1.4, "laptop_screen")
+    return dict(root=root, lid=lid, screen=scr)
+
+
+def screen_label(scr, body, x=0.0, z=0.0, size=0.025, color=(0.1, 0.1, 0.12), emit=0.0):
+    """Text on a laptop screen (screen-local: x across, z up)."""
+    t = text(body, (x, -0.0025, z), color, size=size, parent=scr, extrude=0.0)
+    if emit:
+        t.data.materials[0] = mat(color, emit=emit)
+    return t
+
+
+def buffering(scr, f0, f1, z=0.01, r=0.03):
+    """A spinning ring of dots on a screen."""
+    root = empty("buffer", (0, -0.003, z), scr)
+    root.rotation_euler = (math.pi / 2, 0, 0)
+    for k in range(8):
+        a = k * math.pi / 4
+        ball(0.0045 + 0.0007 * k, (r * math.cos(a), r * math.sin(a), 0), (0.3, 0.3, 0.35), root, seg=8)
+    for f in range(f0, f1 + 1, 4):
+        key(root, f, rot=(math.pi / 2, (f - f0) * 0.35, 0))
+    return root
+
+
+def wifi_bars(scr, n=4, x=0.0, z=0.0, color=(0.2, 0.75, 0.3), size=1.0):
+    root = empty("bars", (x, -0.003, z), scr)
+    root.scale = (size, size, size)
+    for k in range(n):
+        h = 0.012 + k * 0.012
+        box((0.012, 0.002, h), (-0.03 + k * 0.02, 0, h / 2), color, root, bevel=0, emit=1.0)
+    return root
+
+
+def router(loc, rot_z=0.0):
+    """A router with antennas and a blinking light. Returns (root, light_obj)."""
+    root = empty("router", loc)
+    root.rotation_euler = (0, 0, rot_z)
+    box((0.3, 0.2, 0.05), (0, 0, 0.025), (0.12, 0.12, 0.14), root, bevel=0.01)
+    for x in (-0.11, 0.0, 0.11):
+        cyl(0.008, 0.2, (x, 0.08, 0.15), (0.12, 0.12, 0.14), root, rot=(0.15, 0, x))
+    led = ball(0.01, (0.1, -0.1, 0.03), (1, 0.15, 0.1), root, emit=4.0, seg=8)
+    return root, led
+
+
+def blink(obj, f0, f1, period=10):
+    for f in range(f0, f1, period):
+        key(obj, f, scale=1.0)
+        key(obj, f + period // 2, scale=0.001)
+
+
+def wifi_stream(p0, p1, f0, f1, n=6, period=24, color=(0.35, 0.7, 1.0), r=0.25):
+    """Glowing Wi-Fi rings that keep flying from p0 to p1."""
+    p0, p1 = Vector(p0), Vector(p1)
+    q = (p1 - p0).to_track_quat("Z", "Y").to_euler()
+    m = mat(color, emit=3.0)
+    for k in range(n):
+        o = torus(r, 0.05, tuple(p0), color)
+        o.data.materials[0] = m
+        o.rotation_euler = q
+        f = f0 - int(k * period / n)
+        while f < f1:
+            key(o, max(1, f), loc=p0, scale=0.3)
+            key(o, max(1, f) + period, loc=p1, scale=1.4)
+            f += period
+
+
+def sat_dish(loc, target, s=1.0):
+    """A big satellite dish on a pole, aimed at target."""
+    root = empty("dish", loc)
+    root.scale = (s, s, s)
+    cyl(0.04, 1.1, (0, 0, 0.55), (0.6, 0.6, 0.62), root, metal=0.6)
+    head = empty("dish_head", (0, 0, 1.15), root)
+    d = Vector(target) - Vector(loc) - Vector((0, 0, 1.15 * s))
+    head.rotation_euler = d.to_track_quat("Z", "Y").to_euler()
+    cone(0.6, 0.12, 0.22, (0, 0, 0.0), (0.92, 0.92, 0.94), head, rough=0.4)
+    cyl(0.012, 0.55, (0, 0, 0.3), (0.5, 0.5, 0.52), head, metal=0.6)
+    ball(0.045, (0, 0, 0.58), (0.3, 0.3, 0.32), head)
+    return root
+
+
+def shredder(loc, rot_z=0.0):
+    """Office shredder (bin + head with slot at the top). Returns dict(root, slot_z)."""
+    root = empty("shredder", loc)
+    root.rotation_euler = (0, 0, rot_z)
+    box((0.42, 0.3, 0.5), (0, 0, 0.25), (0.2, 0.2, 0.22), root, bevel=0.02)
+    box((0.44, 0.32, 0.12), (0, 0, 0.56), (0.12, 0.12, 0.13), root, bevel=0.02)
+    box((0.3, 0.02, 0.01), (0, 0, 0.625), (0.02, 0.02, 0.02), root, bevel=0)
+    ball(0.012, (0.17, -0.12, 0.6), (0.2, 1.0, 0.3), root, emit=3.0, seg=8)
+    return dict(root=root, slot_z=0.63)
+
+
+def shred(loc, f0, f1, every=6, seed=4):
+    """Paper sheets diving into a slot at loc, strips spraying out the sides."""
+    r = random.Random(seed)
+    f = f0
+    while f < f1 - 6:
+        sh = box((0.21, 0.004, 0.28), (loc[0], loc[1], loc[2] + 0.2), (0.97, 0.97, 0.95), bevel=0)
+        key(sh, 1, scale=0.001)
+        key(sh, f - 1, scale=0.001)
+        key(sh, f, loc=(loc[0], loc[1], loc[2] + 0.2), scale=1.0)
+        key(sh, f + 6, loc=(loc[0], loc[1], loc[2] - 0.1), scale=(1, 1, 0.1))
+        key(sh, f + 7, scale=0.001)
+        for k in range(3):
+            st = box((0.012, 0.003, 0.12), loc, (0.97, 0.97, 0.95), bevel=0)
+            p1 = Vector(loc) + Vector((r.uniform(-0.5, 0.5), r.uniform(-0.4, 0.2), r.uniform(-0.3, 0.3)))
+            key(st, 1, scale=0.001)
+            key(st, f + 4, scale=0.001)
+            key(st, f + 5, scale=1.0)
+            fly(st, f + 5, f + 18, loc, p1, arc=0.3, spin=(r.uniform(-400, 400), 0, r.uniform(-400, 400)))
+            key(st, f + 22, scale=1.0)
+            key(st, f + 26, scale=0.001)
+        f += every
+
+
+def sunglasses(p, f0, drop=0.5):
+    """Deal-with-it shades that drop onto a Person's face at f0."""
+    root = empty("shades", (0, -0.19, 0.15 + drop), p.head)
+    for s in (-1, 1):
+        box((0.1, 0.012, 0.05), (s * 0.062, 0, 0), (0.02, 0.02, 0.02), root, bevel=0.01, rough=0.1)
+    box((0.04, 0.01, 0.012), (0, 0, 0.012), (0.02, 0.02, 0.02), root, bevel=0)
+    key(root, 1, loc=(0, -0.19, 0.15 + drop))
+    key(root, f0, loc=(0, -0.19, 0.15 + drop))
+    key(root, f0 + 8, loc=(0, -0.19, 0.15))
+    return root
+
+
+def cop(loc, rot_z=0.0):
+    p = Person("cop", shirt=POLICE, pants=(0.08, 0.1, 0.2), loc=loc)
+    p.root.rotation_euler = (0, 0, rot_z)
+    police_hat(p.head, (0, 0.01, 0.28), s=1.2)
+    box((0.05, 0.01, 0.06), (0.1, -0.135, 0.5), (0.95, 0.78, 0.2), p.torso, bevel=0.01, metal=0.8)   # badge
+    return p
+
+
+def police_lights(loc, f0, f1, period=8, energy=400):
+    red = _glow_light("red", loc, (1, 0.1, 0.1), 0, radius=0.3)
+    blue = _glow_light("blue", (loc[0] + 0.4, loc[1], loc[2]), (0.15, 0.3, 1.0), 0, radius=0.3)
+    for f in range(f0, f1, period):
+        key_energy(red, f, energy)
+        key_energy(blue, f, 0)
+        key_energy(red, f + period // 2, 0)
+        key_energy(blue, f + period // 2, energy)
+    return red, blue
+
+
+def dealer_visor(p, color=(0.2, 0.75, 0.35)):
+    box((0.22, 0.12, 0.012), (0, -0.17, 0.24), color, p.head, rot=(-0.25, 0, 0), bevel=0.01, emit=0.4)
+    torus(0.175, 0.01, (0, 0, 0.22), (0.1, 0.1, 0.1), p.head)
+
+
+def chip_stack(loc, n=5, color=(0.85, 0.15, 0.15), parent=None):
+    for i in range(n):
+        cyl(0.03, 0.008, (loc[0], loc[1], loc[2] + 0.004 + i * 0.009), color if i % 2 == 0 else (0.95, 0.95, 0.95),
+            parent, verts=16)
+
+
+def neon(body, loc, size=0.4, color=(1.0, 0.25, 0.7), rot=(math.pi / 2, 0, 0)):
+    t = text(body, loc, color, size=size, rot=rot, extrude=0.02)
+    t.data.materials[0] = unique_emit_mat(color, 6.0, "neon")
+    return t
+
+
+def casino_set():
+    """Todd's basement casino. Poker table at (0, 0.8) (top z 0.82), roulette at (-1.7, 1.9), slots at x=2.1 facing -X.
+    Returns dict(table_z, wheel, slots=[screens])."""
+    reset_scene(sky=(0.03, 0.02, 0.05), sky_strength=0.2, sun_energy=0.0)
+    fl = box((10, 10, 0.1), (0, 0, -0.05), (0.45, 0.08, 0.12), bevel=0)
+    fl.data.materials[0] = noise_mat((0.45, 0.08, 0.12), (0.3, 0.05, 0.08), scale=3.0)
+    box((10, 0.2, 4), (0, 3.2, 2), (0.16, 0.1, 0.22), bevel=0)
+    box((0.2, 10, 4), (-3.4, 0, 2), (0.14, 0.09, 0.2), bevel=0)
+    box((0.2, 10, 4), (3.4, 0, 2), (0.14, 0.09, 0.2), bevel=0)
+    box((10, 10, 0.1), (0, 0, 3.0), (0.05, 0.04, 0.06), bevel=0, rough=0.95)
+    for x in (-2.6, 2.6):                                                     # basement pipes
+        cyl(0.06, 6, (x, 3.0, 2.8), (0.5, 0.45, 0.4), rot=(0, math.pi / 2, 0), metal=0.6)
+    # poker table
+    top = cyl(1.0, 0.08, (0, 0.8, 0.78), (0.1, 0.45, 0.2), rough=0.9)
+    top.scale = (1.4, 0.8, 1)
+    rim = torus(1.0, 0.06, (0, 0.8, 0.82), (0.35, 0.2, 0.1))
+    rim.scale = (1.4, 0.8, 1)
+    cyl(0.12, 0.74, (0, 0.8, 0.37), (0.25, 0.15, 0.08))
+    rr = random.Random(3)
+    for k in range(9):
+        a = rr.uniform(0, 2 * math.pi)
+        chip_stack((0.9 * math.cos(a), 0.8 + 0.45 * math.sin(a), 0.82), n=rr.randint(3, 8),
+                   color=rr.choice([(0.85, 0.15, 0.15), (0.15, 0.3, 0.85), (0.1, 0.1, 0.1), (0.2, 0.65, 0.3)]))
+    for k in range(5):
+        box((0.07, 0.1, 0.003), (-0.4 + k * 0.12, 0.55, 0.825), (0.97, 0.97, 0.95), rot=(0, 0, rr.uniform(-0.2, 0.2)),
+            bevel=0)
+    # roulette
+    cyl(0.12, 0.8, (-1.7, 1.9, 0.4), (0.25, 0.15, 0.08))
+    cyl(0.62, 0.1, (-1.7, 1.9, 0.85), (0.35, 0.2, 0.1))
+    wheel = empty("roulette", (-1.7, 1.9, 0.91))
+    for k in range(16):
+        a = k * math.pi / 8
+        box((0.14, 0.08, 0.02), (0.42 * math.cos(a), 0.42 * math.sin(a), 0), (0.8, 0.1, 0.1) if k % 2 else (0.05, 0.05, 0.05),
+            wheel, rot=(0, 0, a), bevel=0)
+    cyl(0.32, 0.03, (0, 0, 0), (0.6, 0.4, 0.2), wheel, metal=0.6, rough=0.3)
+    cone(0.06, 0.0, 0.12, (0, 0, 0.06), (0.9, 0.75, 0.3), wheel, metal=0.8)
+    # slot machines
+    slots = []
+    for i, y in enumerate((2.6, 1.9, 1.2)):
+        r_ = empty("slot", (2.1, y, 0), None)
+        r_.rotation_euler = (0, 0, -math.pi / 2)
+        box((0.6, 0.5, 1.5), (0, 0, 0.75), (0.75, 0.6, 0.15), r_, bevel=0.04, metal=0.5, rough=0.3)
+        scr = box((0.46, 0.02, 0.3), (0, -0.26, 1.05), (0.95, 0.95, 0.9), r_, bevel=0)
+        scr.data.materials[0] = unique_emit_mat((0.95, 0.95, 0.9), 1.6, "slotscreen")
+        text("7 7 7", (0, -0.275, 1.05), (0.85, 0.1, 0.1), size=0.12, parent=r_, extrude=0.0)
+        ball(0.08, (0, -0.1, 1.62), (1, 0.2, 0.2), r_, emit=3.0)
+        cyl(0.015, 0.35, (0.34, 0, 1.0), (0.7, 0.7, 0.72), r_, metal=0.8)
+        ball(0.04, (0.34, 0, 1.18), (0.9, 0.1, 0.1), r_)
+        slots.append(r_)
+    for (loc, c, e) in (((0, 0.8, 2.2), (1.0, 0.85, 0.6), 150), ((-2.0, 1.6, 2.4), (1.0, 0.3, 0.6), 120),
+                        ((2.4, 1.6, 2.4), (0.4, 0.5, 1.0), 120), ((0, -2.5, 2.0), (0.9, 0.85, 1.0), 120)):
+        _glow_light("casino", loc, c, e, radius=0.5)
+    return dict(table_z=0.82, wheel=wheel, slots=slots)

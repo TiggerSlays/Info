@@ -324,6 +324,9 @@ def main():
         # with --polish each line keeps <=0.05 s at its edges, so 0.2 s gaps keep every pause <= 0.3 s
         line_gap = 0.15 if args.fast else (0.2 if args.polish else GAP)
         gaps = [line_gap] * (len(lines) - 1) + [TAIL]
+        for li, sec in read_assign(ep_file, "PAUSE_AFTER", {}).items():   # e.g. the catchphrase beat
+            if 1 <= li < len(lines):
+                gaps[li - 1] = sec
         narration = os.path.join(work, "narration.wav")
         join_audio(parts, gaps, narration)
         if args.polish:

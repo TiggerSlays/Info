@@ -49,6 +49,15 @@ What it had, and what every new episode needs:
 8. **A recurring universe:** the pigeon shows up somewhere. Recurring characters make people binge.
 9. **Length and pace (standing rule, Dec 2026):** **30–40 s total**, about 9–10 short lines and **80–95 words**. Straight to the point, no dead air, but not rushed: Dan at normal speed (no `--tempo`), rendered with `--polish --fast` (pauses inside a line capped at 0.2 s, 0.15 s between lines) so each joke gets a beat to land. Hit the length by cutting words, never by speeding Dan up. ep009 (33.6 s at `--tempo 1.1`, 0.12/0.06 s pauses) was too fast; 55 s (ep008) drags. No line over about 4 s; cut any line that only sets up the next one. Every line has a strong visual.
 
+10. **SIGNATURE: "certified dumbass" (standing rule, Dec 2026, from ep013).** Every episode, Dan calls the character
+    doing the dumb thing a "certified dumbass" (usually "And you, being a certified dumbass, ..."). Always the same three beats:
+    - **Snap zoom:** the camera slams (3 frames) from a medium shot into an extreme close-up of the character's stupid face
+      (`kit.dumb_face` + `kit.dumbass_zoom`: crossed eyes, tongue out, one brow up) on the word "dumbass".
+    - **The pause:** Dan stops for about 0.7 s. End the take at "dumbass," as its own line and set
+      `PAUSE_AFTER = {line: 0.7}` in the episode; the next line carries on mid-sentence.
+    - **The sting:** the same sound every time, `DUMBASS_STING` (the Taco Bell bong), on the start of "dumbass".
+    Never swap in the R-word or anything aimed at a real group: ad restrictions, and it punches at people instead of the character.
+
 **Platform note:** on TikTok, swearing is fine. On YouTube Shorts, heavy profanity, especially in the first ~7 seconds, can get ads limited. If YouTube ad money matters for an episode, keep the first line clean and swear from line 2 onward.
 
 ## Sound effects: myinstants.com (standing rule)
