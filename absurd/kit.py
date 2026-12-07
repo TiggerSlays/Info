@@ -5237,3 +5237,305 @@ def beach_chair(loc, rot_z=0.0, color=(0.95, 0.35, 0.3)):
         cyl(0.02, 0.6, (x, 0, 0.2), (0.85, 0.85, 0.85), root, rot=(math.radians(50), 0, 0), metal=0.5)
         cyl(0.02, 0.6, (x, 0, 0.2), (0.85, 0.85, 0.85), root, rot=(math.radians(-50), 0, 0), metal=0.5)
     return root
+
+
+# ---------------------------------------------------------------- ep022: secondhand doll
+DOLL_SKIN = (0.98, 0.7, 0.64)
+TRENCH = (0.7, 0.58, 0.4)
+
+
+def _descendants(o):
+    for c in o.children:
+        yield c
+        yield from _descendants(c)
+
+
+def clear_mat(color=(0.85, 0.9, 0.95), alpha=0.25, name="clear"):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    p = m.node_tree.nodes["Principled BSDF"]
+    p.inputs["Base Color"].default_value = (*color, 1)
+    p.inputs["Roughness"].default_value = 0.08
+    p.inputs["Alpha"].default_value = alpha
+    m.blend_method = "BLEND"
+    m.shadow_method = "NONE"
+    m.show_transparent_back = False
+    return m
+
+
+def price_tag(parent, loc, label="$40", s=1.0):
+    """A white price tag dangling on a string (hangs along local -Z)."""
+    root = empty("tag", loc, parent)
+    root.scale = (s, s, s)
+    box((0.004, 0.004, 0.08), (0, 0, -0.04), (0.95, 0.95, 0.95), root, bevel=0)
+    box((0.11, 0.008, 0.07), (0, 0, -0.115), (0.98, 0.98, 0.94), root, bevel=0.005)
+    t = text(label, (0, -0.006, -0.125), (0.85, 0.08, 0.08), size=0.04, parent=root, extrude=0.0)
+    t.location = (0, -0.006, -0.125)
+    return root
+
+
+def doll(name="doll", loc=(0, 0, 0), rot_z=0.0, shirt=(0.92, 0.38, 0.6), pants=None, hair=(0.98, 0.82, 0.25),
+         skin=DOLL_SKIN, wig=True, skirt=True, tag="$40", brow_missing=1):
+    """A cheap, fully clothed, deeply unsettling doll: shiny plastic skin, fixed cross-eyed stare, painted smile,
+    rosy cheek dots, a neck seam, a crooked synthetic wig, ONE eyebrow, and a price tag on the wrist."""
+    p = Person(name, shirt=shirt, pants=pants or shirt, skin=skin, hair=hair, loc=loc)
+    p.root.rotation_euler = (0, 0, rot_z)
+    matte, shiny = mat(skin), mat(skin, rough=0.22)
+    for o in _descendants(p.root):
+        if o.type == "MESH" and o.data.materials and o.data.materials[0] == matte:
+            o.data.materials[0] = shiny
+    for side, e in zip((-1, 1), p.eyes):                       # fixed, slightly crossed stare
+        e.scale = (1.35, 1.35, 1.35)
+        e.location.x = side * 0.052
+    if brow_missing is not None:
+        p.brows[brow_missing].scale = (0, 0, 0)
+    p.mouth.data.materials[0] = mat((0.85, 0.12, 0.2), rough=0.2)
+    p.mouth.scale = (1.5, 1, 0.8)
+    for side in (-1, 1):
+        ball(0.028, (side * 0.1, -0.15, 0.08), (0.95, 0.4, 0.45), p.head, scale=(1, 0.4, 1))
+    cyl(0.074, 0.008, (0, 0, -0.02), tuple(c * 0.75 for c in skin), p.head)          # neck seam
+    if wig:
+        w = empty("wig", (0.0, 0.02, 0.2), p.head)
+        w.rotation_euler = (0, math.radians(9), math.radians(6))
+        wm = mat(hair, rough=0.3)
+        r = random.Random(len(name))
+        for k in range(16):
+            a = k / 16 * math.tau
+            b = ball(0.075, (0.15 * math.cos(a), 0.05 + 0.13 * math.sin(a), r.uniform(-0.12, 0.05)), hair, w)
+            b.data.materials[0] = wm
+        b = ball(0.19, (0, 0.03, 0.02), hair, w, scale=(1.05, 1.0, 0.75))
+        b.data.materials[0] = wm
+    if skirt:
+        cone(0.3, 0.17, 0.38, (0, 0, -0.12), shirt, p.torso)
+    p.pose(1, {"shoulderR": (0, 0, -14), "shoulderL": (0, 0, 14), "elbowR": (-6, 0, 0), "elbowL": (-6, 0, 0)})
+    if tag:
+        p.tag = price_tag(p.hand("L"), (0.03, 0, -0.04), tag)
+    return p
+
+
+def fedora(head, color=(0.3, 0.22, 0.15)):
+    root = empty("fedora", (0, 0.01, 0.27), head)
+    cyl(0.25, 0.02, (0, 0, 0), color, root)
+    cyl(0.155, 0.15, (0, 0, 0.08), color, root)
+    cyl(0.158, 0.035, (0, 0, 0.03), (0.08, 0.06, 0.05), root)
+    return root
+
+
+def detective(loc=(0, 0, 0), rot_z=0.0):
+    p = Person("detective", shirt=TRENCH, pants=(0.28, 0.28, 0.3), hair=(0.3, 0.3, 0.32), loc=loc)
+    p.root.rotation_euler = (0, 0, rot_z)
+    fedora(p.head)
+    mustache(p)
+    box((0.48, 0.28, 0.42), (0, 0, -0.18), TRENCH, p.torso, bevel=0.05)                 # coat tail
+    box((0.03, 0.27, 0.62), (0, -0.005, 0.31), tuple(c * 0.8 for c in TRENCH), p.torso, bevel=0)  # coat split
+    ball(0.035, (0.12, -0.14, 0.45), (0.95, 0.78, 0.2), p.torso, scale=(1, 0.3, 1.2), metal=0.8)  # badge
+    p.pose(1, "stand")
+    return p
+
+
+def long_hair(p, color):
+    ball(0.2, (0, 0.05, 0.15), color, p.head, scale=(1.05, 1.0, 1.1))
+    box((0.34, 0.12, 0.42), (0, 0.1, -0.08), color, p.head, bevel=0.06)
+    for side in (-1, 1):
+        box((0.06, 0.1, 0.3), (side * 0.165, 0.0, 0.0), color, p.head, bevel=0.03)
+
+
+def woman(name="woman", loc=(0, 0, 0), rot_z=0.0, shirt=(0.8, 0.15, 0.25), hair=(0.18, 0.1, 0.06)):
+    p = Person(name, shirt=shirt, pants=(0.15, 0.15, 0.2), hair=hair, loc=loc)
+    p.root.rotation_euler = (0, 0, rot_z)
+    long_hair(p, hair)
+    for side in (-1, 1):
+        box((0.06, 0.01, 0.012), (side * 0.062, -0.175, 0.185), (0.05, 0.05, 0.05), p.head, bevel=0)
+    p.mouth.data.materials[0] = mat((0.8, 0.1, 0.2))
+    p.pose(1, "stand")
+    return p
+
+
+def evidence_bag(loc, size=(0.95, 0.75, 2.1), label="EVIDENCE"):
+    """An oversized clear evidence bag (box) with a red label strip. Root at floor centre; scale z to 'zip it up'."""
+    root = empty("evbag", loc)
+    w, d, h = size
+    b = box(size, (0, 0, h / 2), (0.85, 0.9, 0.95), root, bevel=0.04)
+    b.data.materials[0] = clear_mat(alpha=0.22)
+    box((w + 0.02, d + 0.02, 0.06), (0, 0, h - 0.03), (0.85, 0.1, 0.1), root, bevel=0.01)      # zip seal
+    box((w * 0.8, 0.01, 0.34), (0, -d / 2 - 0.01, h * 0.62), (0.98, 0.98, 0.98), root, bevel=0)
+    box((w * 0.8, 0.012, 0.09), (0, -d / 2 - 0.012, h * 0.62 + 0.12), (0.85, 0.1, 0.1), root, bevel=0)
+    t = text(label, (0, -d / 2 - 0.02, h * 0.62 + 0.1), (1, 1, 1), size=0.075, parent=root, extrude=0.0)
+    t.location = (0, -d / 2 - 0.02, h * 0.62 + 0.1)
+    t2 = text("CASE #1-14\nDO NOT OPEN", (0, -d / 2 - 0.02, h * 0.62 - 0.06), (0.1, 0.1, 0.1), size=0.05,
+              parent=root, extrude=0.0)
+    t2.location = (0, -d / 2 - 0.02, h * 0.62 - 0.06)
+    return root
+
+
+def mini_doll_photo(parent, loc, s=1.0, missing=True):
+    root = empty("dphoto", loc, parent)
+    root.scale = (s, s, s)
+    box((0.22, 0.01, 0.26), (0, 0, 0), (0.98, 0.98, 0.96), root, bevel=0)
+    box((0.18, 0.01, 0.17), (0, -0.004, 0.025), (0.55, 0.6, 0.65), root, bevel=0)
+    ball(0.05, (0, -0.012, 0.025), DOLL_SKIN, root, scale=(1, 0.3, 1))
+    ball(0.06, (0, -0.008, 0.06), (0.98, 0.82, 0.25), root, scale=(1.2, 0.3, 0.7))
+    for side in (-1, 1):
+        ball(0.009, (side * 0.018, -0.03, 0.03), (0.05, 0.05, 0.05), root)
+    if not missing:
+        box((0.02, 0.005, 0.005), (-0.018, -0.03, 0.048), (0.2, 0.12, 0.06), root, bevel=0)
+    box((0.02, 0.005, 0.005), (0.018 * -1 if missing else 0.018, -0.03, 0.048), (0.2, 0.12, 0.06), root, bevel=0)
+    return root
+
+
+def evidence_board(loc, n=14, w=2.4, h=1.4, seed=5):
+    """Cork board facing -Y: n photos of the doll, CASE numbers, red string everywhere. Returns root."""
+    root = empty("board", loc)
+    box((w + 0.1, 0.04, h + 0.1), (0, 0.02, 0), (0.45, 0.3, 0.18), root, bevel=0.01)
+    box((w, 0.03, h), (0, 0, 0), (0.75, 0.55, 0.35), root, bevel=0)
+    r = random.Random(seed)
+    pts = []
+    cols = 5
+    for k in range(n):
+        cx = -w / 2 + 0.3 + (k % cols) * (w - 0.6) / (cols - 1) + r.uniform(-0.05, 0.05)
+        cz = h / 2 - 0.25 - (k // cols) * 0.45 + r.uniform(-0.04, 0.04)
+        ph = mini_doll_photo(root, (cx, -0.03, cz), s=0.9)
+        ph.rotation_euler = (0, r.uniform(-0.15, 0.15), 0)
+        t = text(f"#{k + 1}", (cx, -0.045, cz - 0.15), (0.8, 0.05, 0.05), size=0.05, parent=root, extrude=0.0)
+        t.location = (cx, -0.045, cz - 0.15)
+        pts.append((cx, cz))
+    for k in range(n + 6):
+        (x0, z0), (x1, z1) = r.sample(pts, 2)
+        L = math.hypot(x1 - x0, z1 - z0)
+        a = math.atan2(z1 - z0, x1 - x0)
+        box((L, 0.004, 0.008), ((x0 + x1) / 2, -0.05, (z0 + z1) / 2), (0.85, 0.05, 0.05), root,
+            rot=(0, -a, 0), bevel=0)
+    return root
+
+
+def police_station():
+    """Exterior, overcast. Building front at y=2.0 with POLICE sign and doors at x=0; steps; a bench at (-1.6, 0.9)."""
+    reset_scene(sky=(0.55, 0.6, 0.68), sky_strength=0.7, sun_energy=0.9, sun_angle=(55, 0, 30))
+    ground((0.3, 0.45, 0.28), size=60)
+    box((60, 4, 0.05), (0, -0.2, 0.025), (0.62, 0.62, 0.6), bevel=0)                 # sidewalk
+    box((60, 4, 0.04), (0, -4.2, 0.02), (0.3, 0.3, 0.32), bevel=0)                  # road
+    box((9, 5, 4.2), (0, 4.5, 2.1), (0.72, 0.7, 0.66), bevel=0.02)
+    for x in (-3, -1.6, 1.6, 3):
+        box((0.9, 0.05, 1.1), (x, 1.98, 2.6), (0.3, 0.4, 0.5), bevel=0, rough=0.15)
+    box((1.6, 0.05, 2.2), (0, 1.98, 1.25), (0.2, 0.28, 0.4), bevel=0, rough=0.2)
+    box((0.04, 0.06, 2.2), (0, 1.95, 1.25), (0.6, 0.6, 0.62), bevel=0)
+    for k in range(3):
+        box((2.6, 0.35, 0.12), (0, 1.8 - k * 0.35, 0.06 + 0.12 * (2 - k)), (0.7, 0.7, 0.68), bevel=0)
+    box((3.4, 0.2, 0.7), (0, 1.9, 3.75), (0.1, 0.18, 0.45), bevel=0.02)
+    t = text("POLICE", (0, 1.78, 3.62), (1, 1, 1), size=0.5, extrude=0.02)
+    t.data.materials[0] = mat((1, 1, 1), emit=0.6)
+    lamp = ball(0.16, (1.2, 1.85, 2.75), (0.3, 0.5, 1.0))
+    lamp.data.materials[0] = unique_emit_mat((0.3, 0.5, 1.0), 4.0, "plamp")
+    box((1.5, 0.45, 0.06), (-1.6, 0.9, 0.46), (0.45, 0.3, 0.18), bevel=0.01)          # bench
+    box((1.5, 0.06, 0.4), (-1.6, 1.12, 0.72), (0.45, 0.3, 0.18), bevel=0.01)
+    for x in (-2.2, -1.0):
+        box((0.06, 0.4, 0.44), (-1.6 + (x + 1.6), 0.9, 0.22), (0.2, 0.2, 0.22), bevel=0)
+    car((4.3, -2.6, 0), rot_z=math.radians(90), color=(0.95, 0.95, 0.97))
+    _glow_light("ps_fill", (0, -4, 2.5), (0.95, 0.97, 1.0), 160, radius=2.0)
+
+
+def spaghetti_plate(loc, parent=None, s=1.0):
+    root = empty("spag", loc, parent)
+    root.scale = (s, s, s)
+    cyl(0.14, 0.015, (0, 0, 0.008), (0.98, 0.98, 0.96), root)
+    noodle = (0.97, 0.85, 0.45)
+    r = random.Random(7)
+    for k in range(9):
+        t = torus(0.05 + r.uniform(-0.01, 0.02), 0.006, (r.uniform(-0.03, 0.03), r.uniform(-0.03, 0.03),
+                                                         0.022 + k * 0.006), noodle, root)
+        t.rotation_euler = (r.uniform(-0.4, 0.4), r.uniform(-0.4, 0.4), 0)
+    ball(0.045, (0, 0, 0.07), (0.75, 0.12, 0.08), root, scale=(1, 1, 0.5))
+    for k in range(3):
+        a = k * 2.1
+        ball(0.022, (0.035 * math.cos(a), 0.035 * math.sin(a), 0.075), (0.4, 0.2, 0.12), root)
+    return root
+
+
+def fork_noodle(parent, loc=(0, 0, 0), rot=(0, 0, 0)):
+    """A fork (along local -Z) with a dangling noodle."""
+    root = empty("fork", loc, parent)
+    root.rotation_euler = rot
+    box((0.012, 0.006, 0.17), (0, 0, -0.085), (0.8, 0.8, 0.82), root, bevel=0.002, metal=0.8, rough=0.3)
+    box((0.03, 0.006, 0.04), (0, 0, -0.18), (0.8, 0.8, 0.82), root, bevel=0.002, metal=0.8, rough=0.3)
+    box((0.006, 0.006, 0.12), (0.01, -0.008, -0.25), (0.97, 0.85, 0.45), root, bevel=0.002)
+    return root
+
+
+def cardboard_box(loc, size=(0.7, 0.5, 1.0), label="FRAGILE\n(ISH)"):
+    root = empty("cbox", loc)
+    w, d, h = size
+    for (sx, sy, x, y) in ((w, 0.02, 0, -d / 2), (w, 0.02, 0, d / 2), (0.02, d, -w / 2, 0), (0.02, d, w / 2, 0)):
+        box((sx, sy, h), (x, y, h / 2), (0.72, 0.55, 0.35), root, bevel=0)
+    box((w, d, 0.02), (0, 0, 0.01), (0.72, 0.55, 0.35), root, bevel=0)
+    box((w * 0.9, 0.005, 0.06), (0, -d / 2 - 0.012, h * 0.85), (0.85, 0.8, 0.6), root, bevel=0)
+    t = text(label, (0, -d / 2 - 0.015, h * 0.5), (0.1, 0.1, 0.1), size=0.07, parent=root, extrude=0.0)
+    t.location = (0, -d / 2 - 0.015, h * 0.5)
+    return root
+
+
+def marketplace_screen(scr, title, price, cond="LIGHTLY USED", seller=None):
+    """A generic second-hand listing (no real logo) on a laptop screen."""
+    box((0.31, 0.001, 0.035), (0, -0.0022, 0.082), (0.2, 0.35, 0.75), scr, bevel=0)
+    screen_label(scr, "MARKETPLACE", x=0, z=0.075, size=0.018, color=(1, 1, 1), emit=1.5)
+    box((0.1, 0.001, 0.1), (-0.09, -0.0022, 0.0), (0.6, 0.65, 0.7), scr, bevel=0)
+    mini_doll_photo(scr, (-0.09, -0.003, 0.0), s=0.42)
+    screen_label(scr, title, x=0.06, z=0.03, size=0.016, color=(0.1, 0.1, 0.12), emit=0.6)
+    screen_label(scr, price, x=0.06, z=0.0, size=0.03, color=(0.1, 0.55, 0.2), emit=0.8)
+    screen_label(scr, "Condition: " + cond, x=0.06, z=-0.03, size=0.012, color=(0.3, 0.3, 0.32), emit=0.6)
+    if seller:
+        screen_label(scr, seller, x=0.06, z=-0.055, size=0.011, color=(0.5, 0.2, 0.2), emit=0.6)
+
+
+def horror_bedroom(n):
+    """Her bedroom seen from the hallway. Front wall y=-1.5 with a door hole x 0..0.9, door pivot at (0,-1.5).
+    Corner chair at (-1.55, 2.3). Returns dict(door, spot, flash, hall)."""
+    reset_scene(sky=(0.01, 0.01, 0.02), sky_strength=0.2, sun_energy=0.0)
+    fl = box((12, 12, 0.1), (0, 0, -0.05), (0.35, 0.25, 0.2), bevel=0)
+    fl.data.materials[0] = noise_mat((0.35, 0.25, 0.2), (0.28, 0.2, 0.16), scale=1.5)
+    wall = (0.42, 0.36, 0.45)
+    _wall("x", 3.0, (-2.5, 2.5), 2.8, color=wall)
+    _wall("y", -2.5, (-1.5, 3.0), 2.8, color=wall)
+    _wall("y", 2.5, (-1.5, 3.0), 2.8, color=wall)
+    _wall("x", -1.5, (-2.5, 2.5), 2.8, hole=(0.0, 0.9, 0.0, 2.1), color=(0.78, 0.7, 0.6))
+    _wall("y", -1.2, (-4.5, -1.5), 2.8, color=(0.78, 0.7, 0.6))                         # hallway walls
+    _wall("y", 2.2, (-4.5, -1.5), 2.8, color=(0.78, 0.7, 0.6))
+    box((12, 12, 0.1), (0, 0, 2.85), (0.2, 0.2, 0.22), bevel=0)
+    door = empty("bdoor", (0.0, -1.5, 0))
+    box((0.9, 0.05, 2.1), (0.45, 0, 1.05), (0.95, 0.95, 0.92), door, bevel=0.01)
+    ball(0.035, (0.82, -0.05, 1.0), (0.85, 0.75, 0.3), door, metal=0.8)
+    bed((1.3, 1.6, 0), blanket=(0.45, 0.12, 0.2))
+    box((1.0, 0.05, 1.0), (0.3, 2.94, 1.7), (0.05, 0.07, 0.15), bevel=0, emit=0.4)       # window
+    folding_chair((-1.55, 2.3, 0), rot_z=math.radians(35))
+    hall = _glow_light("hall", (0.45, -2.9, 2.4), (1.0, 0.85, 0.65), 90, radius=0.5)
+    spot = _spot("corner", (-1.2, 1.6, 2.7), 0, size_deg=40, soft=0.3, color=(0.75, 0.85, 1.0))
+    sp = spot if hasattr(spot, "rotation_euler") else None
+    if sp is not None:
+        sp.rotation_euler = (math.radians(22), math.radians(12), 0)
+    flash = _glow_light("lightning", (0.3, 3.4, 2.0), (0.8, 0.85, 1.0), 0, radius=1.0)
+    fill = _glow_light("dim", (0.4, 0.5, 2.4), (0.45, 0.5, 0.8), 20, radius=1.0)
+    del fill
+    return dict(door=door, spot=spot, flash=flash, hall=hall)
+
+
+def speed_dating_set():
+    """Rows of little tables, a SPEED DATING banner, a bell. Your table at (0, 0.6). Returns nothing."""
+    reset_scene(sky=(0.3, 0.25, 0.2), sky_strength=0.4, sun_energy=0.0)
+    fl = box((12, 12, 0.1), (0, 0, -0.05), (0.45, 0.25, 0.18), bevel=0)
+    fl.data.materials[0] = noise_mat((0.45, 0.25, 0.18), (0.38, 0.2, 0.14), scale=1.5)
+    _wall("x", 3.2, (-5, 5), 3.0, color=(0.55, 0.2, 0.25))
+    banner("SPEED DATING", (0, 3.05, 2.4), w=3.6, color=(0.95, 0.85, 0.4), text_color=(0.7, 0.1, 0.2))
+    for x in (-2.4, 2.4):
+        for y in (0.6, 2.0):
+            cyl(0.3, 0.03, (x, y, 0.74), (0.95, 0.95, 0.92))
+            cyl(0.04, 0.72, (x, y, 0.37), (0.2, 0.15, 0.12))
+            for side in (-1, 1):
+                mini_clone((x + side * 0.6, y, 0), rot_z=math.radians(-90 * side), s=0.95, seed=int(x * 10 + y),
+                           shirt=random.Random(int(x * 7 + y * 3 + side)).choice(
+                               [(0.3, 0.5, 0.8), (0.8, 0.3, 0.3), (0.3, 0.7, 0.4), (0.6, 0.4, 0.8)]))
+    cyl(0.3, 0.03, (0, 0.6, 0.74), (0.95, 0.95, 0.92))
+    cyl(0.04, 0.72, (0, 0.6, 0.37), (0.2, 0.15, 0.12))
+    cyl(0.02, 0.18, (0, 0.6, 0.85), (0.98, 0.95, 0.85))
+    f = ball(0.02, (0, 0.6, 0.97), (1.0, 0.7, 0.3), scale=(1, 1, 1.8))
+    f.data.materials[0] = unique_emit_mat((1.0, 0.7, 0.3), 8.0, "sdflame")
+    _glow_light("sd_main", (0, 0.0, 2.8), (1.0, 0.8, 0.6), 160, radius=1.5)
+    _glow_light("sd_fill", (0, -3.0, 1.7), (1.0, 0.9, 0.85), 80, radius=1.5)
