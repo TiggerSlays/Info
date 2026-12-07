@@ -4683,9 +4683,8 @@ def pill_bag(parent=None, loc=(0, 0, 0), rot=(0, 0, 0), n=14, seed=2):
     r = random.Random(seed)
     root = empty("pillbag", loc, parent)
     root.rotation_euler = rot
-    bag = ball(0.3, (0, 0, -0.25), (0.95, 0.95, 0.95), root, scale=(1, 0.75, 1.15), rough=0.3)
-    for sx in (-1, 1):
-        torus(0.08, 0.012, (sx * 0.12, 0, 0.1), (0.95, 0.95, 0.95), root, rot=(math.pi / 2, 0, 0))
+    bag = box((0.46, 0.3, 0.46), (0, 0, -0.2), (0.72, 0.55, 0.34), root, bevel=0.01, rough=0.9)  # paper bag
+    text("GAS-N-GO", (0, -0.152, -0.2), (0.85, 0.15, 0.1), size=0.07, parent=root, extrude=0.0).location = (0, -0.152, -0.2)
     for k in range(n):
         pill_box(root, (r.uniform(-0.2, 0.2), r.uniform(-0.12, 0.12), 0.0 + r.uniform(-0.05, 0.25)),
                  rot=(r.uniform(-0.6, 0.6), r.uniform(-0.6, 0.6), r.uniform(-1, 1)), s=0.55)

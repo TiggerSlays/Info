@@ -347,7 +347,7 @@ def shot_9(n, words):
         key(e, wh, scale=1.5)
     cam, tgt = camera((0.6, 0.2, 1.2), offset=(0.6, -2.7, 0.5), lens=24)
     key(cam, wh - 1, loc=(1.0, -2.3, 1.65))
-    cut(cam, tgt, wh, (-1.3, -0.95, 1.7), (0.7, 0.3, 1.5), lens=26)
+    cut(cam, tgt, wh, (-1.35, -1.05, 1.95), (0.35, 0.3, 0.95), lens=22)
 
 
 def shot_10(n, words):
@@ -371,12 +371,13 @@ def shot_10(n, words):
     m.pose(ca, {"shoulderR": (-150, 0, -30), "elbowR": (-130, 0, 0), "head": (-5, 0, -10)})
     m.brows_up(sh + 10, 0.05)
     key(m.mouth, sh + 10, scale=(1.2, 1, 4.0))
-    t = float_text("CALLING: VET", (0.25, -0.3, 2.15), ve, n, color=(0.3, 1.0, 0.4), size=0.13, rise=0.15,
+    t = float_text("CALLING: VET", (-0.5, -0.6, 1.9), ve, n, color=(0.3, 1.0, 0.4), size=0.1, rise=0.15,
                    drift=0.0)
     t.data.materials[0] = mat((0.3, 1.0, 0.4), emit=2.0)
+    t.rotation_euler[2] = math.radians(-62)
     cam, tgt = camera((-0.3, 0.2, 0.6), offset=(0.6, -1.6, 0.6), lens=26)
     key(cam, ca - 1, loc=(0.2, -1.3, 1.15))
-    cut(cam, tgt, ca, (-1.3, -1.0, 1.75), (0.5, 0.3, 1.65), lens=26)
+    cut(cam, tgt, ca, (-1.35, -1.05, 1.95), (0.3, 0.3, 1.05), lens=22)
 
 
 def _hospital(n, crowd=True, absurd=False):
@@ -433,7 +434,7 @@ def shot_11(n, words):
     # your face (from above) -> doctors -> priest -> the whole circus
     cam, tgt = camera((0, 0.75 + 1.1, 0.98 + 0.12), offset=(0.0, -0.45, 0.75), lens=30)
     cut(cam, tgt, si, (0.0, 3.15, 2.5), (0, 0.9, 1.1), lens=22)
-    cut(cam, tgt, pr, (-0.9, 2.9, 2.0), (-0.45, -0.75, 1.45), lens=26)
+    cut(cam, tgt, pr, (-0.7, 3.15, 2.6), (-0.45, -0.75, 1.35), lens=26)
     cut(cam, tgt, ho, (0.5, 3.2, 2.3), (0.4, -0.2, 1.2), lens=20)
     key(cam, n, loc=(0.4, 3.0, 2.2))
 
@@ -491,7 +492,7 @@ def shot_13(n, words):
     key(you.mouth, n - 14, scale=(1.5, 1, 2.0))
     cam, tgt = camera((0, 1.0, 1.3), offset=(0.4, -4.2, 0.4), lens=26)
     push_in(cam, 1, n, 0.15)
-    cam_text(cam, "3 MONTHS LATER", (0, 0.42, -1.0), size=0.06, color=(1, 1, 1))
+    cam_text(cam, "3 MONTHS LATER", (0, 0.4, -1.0), size=0.1, color=(0.08, 0.08, 0.12))
 
 
 def shot_14(n, words):
@@ -500,10 +501,11 @@ def shot_14(n, words):
     from kit import box, camera, clipboard, cut, cyl, ground, living_set, reset_scene, text, ball
     reset_scene(sky=(0.6, 0.65, 0.75), sky_strength=0.6, sun_energy=1.2)
     living_set()
-    you = _you((0.3, 1.0, 0), pose={"shoulderL": (-60, 0, 10), "elbowL": (-50, 0, 0), "head": (20, 0, 0)})
-    note = box((0.2, 0.004, 0.14), (0, -0.06, -0.04), (1, 1, 0.9), you.hand("L"), bevel=0)
-    t = text("BYE\nLOSER", (0, -0.004, 0), (0.85, 0.1, 0.4), size=0.04, parent=note, extrude=0.0)
-    t.location = (0, -0.004, 0)
+    you = _you((0.3, 1.0, 0), pose={"shoulderL": (-55, 0, 6), "elbowL": (-60, 0, 0), "shoulderR": (-55, 0, -6),
+                                    "elbowR": (-60, 0, 0), "head": (14, 0, 0)})
+    note = box((0.44, 0.006, 0.3), (0.3, 0.52, 1.22), (1, 1, 0.9), bevel=0)         # held up to camera
+    t = text("BYE\nLOSER", (0.3, 0.514, 1.22), (0.85, 0.1, 0.4), size=0.1, extrude=0.0)
+    del note
     for k in range(4):
         box((0.04, 0.04, 0.04), (-1.5 + k * 0.8, 2.0 - k * 0.3, 0.02), (0.9, 0.9, 0.88), bevel=0)  # outlines of furniture
     yv = _w(words, "youve", n // 2)
