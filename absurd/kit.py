@@ -3726,3 +3726,147 @@ def hair_sweater_wip(parent, loc=(0, 0, 0)):
         cyl(0.006, 0.36, (side * 0.06, 0, 0.02), (0.75, 0.75, 0.8), root, rot=(0, math.radians(90 + side * 20), 0),
             metal=0.8)
     return root
+
+
+# ---------------------------------------------------------------- episode 16 (Todd ate the sun)
+SUNGLOW = (1.0, 0.72, 0.18)
+
+
+def pitch_dark(bloom=0.05):
+    """Near-black world, a faint blue moon fill so silhouettes still read."""
+    s = reset_scene(sky=(0.006, 0.008, 0.02), sky_strength=0.35, sun_energy=0.06, sun_angle=(55, 0, 150))
+    s.eevee.bloom_intensity = bloom
+    s.eevee.bloom_threshold = 0.9
+    return s
+
+
+def glow_eyes(p, strength=0.6, closed_until=None, open_at=None):
+    """Cartoon eyes that read in the dark (emissive whites). Optionally shut until `open_at`, then pop open."""
+    whites = [o for o in p.head.children if o.type == "MESH" and abs(o.location.y + 0.135) < 1e-3
+              and abs(abs(o.location.x) - 0.062) < 1e-3]
+    for w in whites:
+        w.data.materials[0] = unique_emit_mat((0.98, 0.98, 0.98), strength, "eyewhite")
+    if open_at is not None:
+        for o in whites + list(p.eyes):
+            key(o, 1, scale=(1, 1, 0.08))
+            key(o, open_at - 1, scale=(1, 1, 0.08))
+            key(o, open_at + 2, scale=(1.2, 1.2, 1.3))
+            key(o, open_at + 5, scale=(1, 1, 1))
+    return whites
+
+
+def digital_clock(loc, label="9:00 AM", rot_z=0.0, glow=5.0):
+    root = empty("dclock", loc)
+    root.rotation_euler = (0, 0, rot_z)
+    box((0.32, 0.12, 0.14), (0, 0, 0.07), (0.03, 0.03, 0.035), root, bevel=0.02, rough=0.3)
+    t = text(label, (0, -0.062, 0.07), (1.0, 0.1, 0.08), size=0.055, parent=root, extrude=0.0)
+    t.data.materials[0] = unique_emit_mat((1.0, 0.1, 0.08), 3.0, "clock_digits")
+    _glow_light("clock_glow", (0, -0.25, 0.1), (1.0, 0.15, 0.1), glow, root, radius=0.05)
+    return root
+
+
+def lying_in_bed(p, bed_loc=(0, 2.1, 0)):
+    """Put a Person flat on their back in kit.bed (head on the pillow), blanket up to the chest."""
+    p.root.location = (bed_loc[0], bed_loc[1] - 1.1, 0.72)
+    p.root.rotation_euler = (math.radians(-90), 0, 0)
+    p.pose(1, {"shoulderR": (0, 0, -6), "shoulderL": (0, 0, 6), "elbowR": (-10, 0, 0), "elbowL": (-10, 0, 0)},
+           pelvis_z=0.95)
+    return blanket((bed_loc[0], bed_loc[1] - 0.45, 0.9), color=(0.3, 0.42, 0.72), size=(1.66, 1.45, 0.14))
+
+
+def sun_belly(t, energy=110.0, r=0.3, emit=2.2):
+    """Todd swallowed the sun: a glowing ball of a belly, a warm light inside it and a glowing mouth."""
+    b = ball(r, (0, -0.15, 0.22), SUNGLOW, t.torso, scale=(1, 0.85, 0.92), seg=32)
+    b.data.materials[0] = unique_emit_mat(SUNGLOW, emit, "sunbelly")
+    for k in range(10):                                            # little rays poking out of it
+        a = k * 2 * math.pi / 10
+        c = cone(0.035, 0.0, 0.16, (0.33 * math.cos(a), -0.2, 0.22 + 0.3 * math.sin(a)), SUNGLOW, t.torso,
+                 rot=(0, -a + math.pi / 2, 0))
+        c.data.materials[0] = b.data.materials[0]
+    t.mouth.data.materials[0] = unique_emit_mat((1.0, 0.8, 0.3), 2.5, "sunmouth")
+    lo = _glow_light("sun_in_todd", (0, -0.45, 0.25), (1.0, 0.75, 0.4), energy, t.torso, radius=0.35)
+    return b, lo
+
+
+def flat_house(loc=(0, 3, 0), w=7.0, d=6.0, h=3.2, wall=(0.82, 0.78, 0.68)):
+    """A boxy house with a flat walkable roof (front face at y = loc.y - d/2). Returns the roof height."""
+    x, y, _ = loc
+    box((w, d, h), (x, y, h / 2), wall, bevel=0.03)
+    box((w + 0.2, d + 0.2, 0.12), (x, y, h + 0.06), (0.4, 0.38, 0.38), bevel=0.01)
+    for sx in (-1, 1):                                               # back and side parapets only
+        box((0.15, d, 0.35), (x + sx * w / 2, y, h + 0.29), (0.45, 0.43, 0.42), bevel=0.01)
+    box((w, 0.15, 0.35), (x, y + d / 2, h + 0.29), (0.45, 0.43, 0.42), bevel=0.01)
+    fy = y - d / 2
+    for wx in (-w / 3.2, w / 3.2):
+        box((1.1, 0.06, 1.0), (x + wx, fy - 0.01, h * 0.55), (0.05, 0.06, 0.09), bevel=0.01, rough=0.15)
+    box((1.0, 0.06, 2.0), (x, fy - 0.01, 1.0), (0.45, 0.16, 0.12), bevel=0.01)
+    return h
+
+
+def dark_street(houses=True):
+    """The street at 'night' (no sun): a dark ground, dark neighbour houses and trees."""
+    ground((0.16, 0.22, 0.14), size=300)
+    box((300, 7, 0.06), (0, -6.5, 0.0), (0.12, 0.12, 0.13), bevel=0)
+    box((300, 1.6, 0.1), (0, -2.3, 0.03), (0.3, 0.3, 0.3), bevel=0)
+    if houses:
+        for x, c in ((-11, (0.62, 0.36, 0.3)), (11, (0.5, 0.58, 0.7)), (-21, (0.8, 0.76, 0.6)), (21, (0.7, 0.4, 0.32))):
+            house((x, 3, 0), w=6, d=6, h=3, wall=c)
+        for x, c in ((-6, (0.6, 0.62, 0.7)), (6, (0.75, 0.5, 0.35)), (-16, (0.62, 0.36, 0.3)), (16, (0.82, 0.8, 0.7))):
+            house((x, -15, 0), w=6, d=6, h=3, wall=c, rot_z=math.pi)
+        for x in (-5.2, 5.4, -15.5, 15.8):
+            tree((x, 0.5, 0), 0.9)
+    for x in (-8.0, 8.5):                                            # streetlights still work (they're electric)
+        streetlamp((x, -3.4, 0))
+
+
+def streetlamp(loc, energy=220.0):
+    x, y, _ = loc
+    cyl(0.07, 4.2, (x, y, 2.1), (0.2, 0.2, 0.22), metal=0.6, rough=0.4)
+    box((0.7, 0.12, 0.08), (x, y - 0.3, 4.2), (0.2, 0.2, 0.22), bevel=0.01, rot=(0, 0, math.pi / 2))
+    h = box((0.36, 0.22, 0.1), (x, y - 0.6, 4.14), (1.0, 0.85, 0.55), bevel=0.02)
+    h.data.materials[0] = unique_emit_mat((1.0, 0.85, 0.55), 5.0, "lamp_head")
+    lo = _glow_light("streetlamp", (x, y - 0.6, 3.95), (1.0, 0.78, 0.5), energy, radius=0.2)
+    return lo
+
+
+def beam(p0, p1, r=0.06, color=SUNGLOW, strength=8.0, name="beam"):
+    """An emissive rod of light from p0 to p1."""
+    o = stream(p0, p1, r=r, color=color, name=name)
+    o.data.materials[0] = unique_emit_mat(color, strength, name)
+    return o
+
+
+def agent(loc, rot_z=0.0, name="agent"):
+    p = Person(name, shirt=(0.95, 0.95, 0.95), pants=(0.08, 0.08, 0.1), hair=(0.12, 0.1, 0.08), loc=loc)
+    p.root.rotation_euler = (0, 0, rot_z)
+    box((0.06, 0.02, 0.4), (0, -0.135, 0.36), (0.05, 0.05, 0.06), p.torso, bevel=0.005)     # black tie
+    sunglasses(p, 1, drop=0.0)
+    return p
+
+
+def van(loc, rot_z=0.0, label="SPACE\nAGENCY"):
+    root = empty("van", loc)
+    root.rotation_euler = (0, 0, rot_z)
+    box((4.6, 2.0, 2.0), (0, 0, 1.3), (0.94, 0.94, 0.95), root, bevel=0.12)
+    box((1.0, 1.9, 0.9), (-2.3, 0, 1.1), (0.94, 0.94, 0.95), root, bevel=0.1)
+    box((0.06, 1.7, 0.6), (-2.82, 0, 1.4), (0.08, 0.1, 0.14), root, bevel=0.01, rough=0.1)
+    for x in (-1.6, 1.5):
+        for y in (-1.0, 1.0):
+            cyl(0.4, 0.3, (x, y, 0.4), (0.06, 0.06, 0.06), root, rot=(math.pi / 2, 0, 0))
+    text(label, (0.4, -1.02, 1.45), (0.12, 0.2, 0.6), size=0.32, parent=root, extrude=0.0)
+    cyl(0.6, 0.06, (1.2, 0, 2.55), (0.85, 0.85, 0.88), root, rot=(0.5, 0, 0))                # dish
+    return root
+
+
+def robe_on_pigeon(root, color=(0.95, 0.95, 0.98)):
+    cone(0.16, 0.08, 0.26, (0, 0.02, 0.15), color, root)
+    box((0.04, 0.015, 0.2), (0, -0.13, 0.16), (0.85, 0.65, 0.15), root, bevel=0.003)          # gold stole
+
+
+def book(parent=None, loc=(0, 0, 0), rot=(0, 0, 0)):
+    root = empty("book", loc, parent)
+    root.rotation_euler = rot
+    for s in (-1, 1):
+        box((0.15, 0.2, 0.02), (s * 0.078, 0, 0), (0.6, 0.15, 0.15), root, rot=(0, s * 0.18, 0), bevel=0.003)
+        box((0.14, 0.19, 0.012), (s * 0.075, 0, 0.012), (0.97, 0.95, 0.88), root, rot=(0, s * 0.18, 0), bevel=0.002)
+    return root
