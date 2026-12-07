@@ -4060,3 +4060,186 @@ def big_bathroom():
     box((9, 9, 0.1), (0, 0, 3.0), (0.92, 0.92, 0.9), bevel=0)
     _glow_light("bulb", (-0.3, 0.0, 2.7), (1.0, 0.88, 0.72), 260, radius=0.8)
     _glow_light("fill", (0.5, -2.8, 1.8), (0.9, 0.95, 1.0), 140, radius=1.2)
+
+
+# ---------------------------------------------------------------- episode 18 (browser history)
+GHOST = (0.72, 0.86, 1.0)
+CENSOR_PAL = [(0.95, 0.75, 0.62), (0.85, 0.6, 0.5), (0.98, 0.82, 0.72), (0.75, 0.5, 0.42), (0.6, 0.4, 0.32),
+              (0.9, 0.55, 0.6), (0.35, 0.22, 0.15)]
+
+
+def x_eyes(p, color=(0.05, 0.05, 0.06), tongue=True):
+    """Cartoon dead face: an X over each eye (pupils hidden), mouth hanging open, tongue out."""
+    for side, e in zip((-1, 1), p.eyes):
+        key(e, 1, scale=0.001)
+        for a in (45, -45):
+            box((0.1, 0.012, 0.024), (side * 0.064, -0.182, 0.15), color, p.head, rot=(0, math.radians(a), 0),
+                bevel=0)
+    key(p.mouth, 1, scale=(1.2, 1, 4.5))
+    if tongue:
+        ball(0.035, (0.02, -0.17, 0.025), (0.92, 0.4, 0.45), p.head, scale=(1, 1.2, 0.6), rough=0.3)
+
+
+def desk(loc, w=1.4, d=0.65, rot_z=0.0, color=(0.42, 0.3, 0.2)):
+    """A plain desk, top at z=0.76."""
+    root = empty("desk", loc)
+    root.rotation_euler = (0, 0, rot_z)
+    box((w, d, 0.05), (0, 0, 0.735), color, root, bevel=0.01)
+    for x in (-w / 2 + 0.05, w / 2 - 0.05):
+        for y in (-d / 2 + 0.05, d / 2 - 0.05):
+            box((0.05, 0.05, 0.71), (x, y, 0.355), color, root, bevel=0.005)
+    return root
+
+
+def lotion(loc, s=1.0):
+    root = empty("lotion", loc)
+    root.scale = (s, s, s)
+    cyl(0.035, 0.15, (0, 0, 0.075), (0.95, 0.93, 0.86), root)
+    box((0.05, 0.002, 0.05), (0, -0.035, 0.08), (0.45, 0.7, 0.95), root, bevel=0)               # label
+    cyl(0.009, 0.05, (0, 0, 0.175), (0.9, 0.9, 0.9), root)
+    box((0.012, 0.045, 0.012), (0, -0.018, 0.2), (0.9, 0.9, 0.9), root, bevel=0.003)          # pump nozzle
+    return root
+
+
+def tissue_box(loc, rot_z=0.0):
+    root = empty("tissues", loc)
+    root.rotation_euler = (0, 0, rot_z)
+    box((0.22, 0.12, 0.1), (0, 0, 0.05), (0.35, 0.55, 0.85), root, bevel=0.01)
+    ball(0.05, (0, 0, 0.115), (1, 1, 1), root, scale=(1.1, 0.6, 0.9), rough=0.9)
+    return root
+
+
+def censor(parent, w, h, nx, ny, seed=1, emit=1.2, y=-0.003, depth=0.002):
+    """A flat pixel-mosaic censor block on a screen (parent-local: x across, z up, faces -Y)."""
+    r = random.Random(seed)
+    root = empty("censor", (0, y, 0), parent)
+    cw, ch = w / nx, h / ny
+    for i in range(nx):
+        for j in range(ny):
+            box((cw, depth, ch), (-w / 2 + cw * (i + 0.5), 0, -h / 2 + ch * (j + 0.5)), r.choice(CENSOR_PAL), root,
+                bevel=0, emit=emit)
+    return root
+
+
+def playing(blocks, f0, f1, period=6):
+    """Flip between censor blocks so the screen looks like it's playing video."""
+    k = len(blocks)
+    for f in range(max(2, f0), f1 + period, period):
+        idx = ((f - f0) // period) % k
+        for i, b in enumerate(blocks):
+            for o in [b] + list(b.children_recursive):
+                o.hide_render = i != idx
+                o.keyframe_insert("hide_render", frame=f)
+
+
+def big_tv(loc, w=2.6, h=1.5, seeds=(3, 4, 5), nx=14, ny=8, emit=0.6):
+    """A big wall TV facing -Y playing a censored video. Returns dict(root, blocks, light)."""
+    root = empty("bigtv", loc)
+    box((w + 0.1, 0.07, h + 0.1), (0, 0, 0), (0.04, 0.04, 0.05), root, bevel=0.015)
+    box((w, 0.01, h), (0, -0.036, 0), (0.1, 0.1, 0.12), root, bevel=0)
+    blocks = [censor(root, w * 0.94, h * 0.92, nx, ny, seed=s, emit=emit, y=-0.044, depth=0.004) for s in seeds]
+    lt = _glow_light("tv_glow", (0, -1.2, 0), (1.0, 0.78, 0.72), 70.0, root, radius=1.0)
+    return dict(root=root, blocks=blocks, light=lt)
+
+
+def wall_plug(loc, rot_z=0.0, parent=None):
+    """A plug, prongs along local +Y (into the wall). Returns root."""
+    root = empty("plug", loc, parent)
+    root.rotation_euler = (0, 0, rot_z)
+    box((0.06, 0.05, 0.08), (0, 0, 0), (0.95, 0.95, 0.93), root, bevel=0.008)
+    for x in (-0.013, 0.013):
+        box((0.006, 0.03, 0.012), (x, 0.038, 0), (0.85, 0.75, 0.35), root, bevel=0, metal=0.8, rough=0.3)
+    return root
+
+
+def ghost_mat(alpha=0.42):
+    m = bpy.data.materials.new("ghost")
+    m.use_nodes = True
+    p = m.node_tree.nodes["Principled BSDF"]
+    p.inputs["Base Color"].default_value = (*GHOST, 1)
+    p.inputs["Emission Color"].default_value = (*GHOST, 1)
+    p.inputs["Emission Strength"].default_value = 0.35
+    p.inputs["Alpha"].default_value = alpha
+    m.blend_method = "BLEND"
+    m.shadow_method = "NONE"
+    m.show_transparent_back = False
+    return m
+
+
+def ghostify(p, alpha=0.32, tail=True):
+    """Turn a Person into a see-through ghost: everything pale blue and translucent, legs become a wispy tail.
+    The eyes stay dark so the face reads."""
+    gm = ghost_mat(alpha)
+    keep = set(p.eyes) | {c for e in p.eyes for c in e.children}
+    for o in [p.root] + list(p.root.children_recursive):
+        if o.type == "MESH" and o not in keep:
+            o.data.materials.clear()
+            o.data.materials.append(gm)
+    for tag in "RL":
+        for o in p.joints["hip" + tag].children_recursive:
+            o.hide_render = True
+        for o in p.joints["hip" + tag].children:
+            o.hide_render = True
+    if tail:
+        t = cone(0.24, 0.02, 0.85, (0, 0.04, -0.42), GHOST, p.pelvis, rot=(math.radians(8), 0, 0))
+        t.data.materials.clear()
+        t.data.materials.append(gm)
+    _glow_light("ghost_glow", (0, -0.5, 0.5), GHOST, 10.0, p.torso, radius=0.3)
+    return gm
+
+
+def bob(obj, f0, f1, base, amp=0.06, period=30):
+    """Float up and down around `base` (world/parent loc)."""
+    for f in range(f0, f1 + 1, period // 2):
+        k = ((f - f0) // (period // 2)) % 2
+        key(obj, f, loc=(base[0], base[1], base[2] + (amp if k else -amp)))
+
+
+def scroll_sheet(parent, loc, w=0.42, length=0.9, lines=(), rot=(0, 0, 0)):
+    """A hanging paper scroll (faces -Y) with a roll at the bottom. lines: text rows from the top."""
+    root = empty("scroll", loc, parent)
+    root.rotation_euler = rot
+    paper = (0.97, 0.94, 0.84)
+    box((w, 0.004, length), (0, 0, -length / 2), paper, root, bevel=0)
+    cyl(0.03, w + 0.06, (0, 0, 0.01), (0.55, 0.38, 0.2), root, rot=(0, math.pi / 2, 0))
+    cyl(0.04, w + 0.02, (0, -0.01, -length), paper, root, rot=(0, math.pi / 2, 0))
+    for k, body in enumerate(lines):
+        t = text(body, (0, -0.004, -0.07 - k * 0.075), (0.12, 0.1, 0.1), size=0.034, parent=root, extrude=0)
+        t.location = (0, -0.004, -0.07 - k * 0.075)
+    return root
+
+
+def floor_scroll(start, length=6.0, w=0.42, rows=26, seed=4):
+    """Paper running along the floor from `start` toward -Y. Grow it by scaling the returned root's Y (0 -> 1)."""
+    r = random.Random(seed)
+    root = empty("floor_scroll", start)
+    paper = (0.97, 0.94, 0.84)
+    box((w, length, 0.004), (0, -length / 2, 0.016), paper, root, bevel=0)
+    for k in range(rows):
+        y = -0.2 - k * (length - 0.4) / rows
+        box((r.uniform(0.18, 0.34), 0.03, 0.002), (r.uniform(-0.04, 0.04), y, 0.0195), (0.2, 0.18, 0.18), root,
+            bevel=0)
+    roll = cyl(0.05, w + 0.02, (0, -length, 0.05), paper, root, rot=(0, math.pi / 2, 0))
+    return root, roll
+
+
+def window_wall(loc, w=1.6, h=1.55, sill=0.7, wall=(0.62, 0.6, 0.78), night=(0.05, 0.07, 0.16)):
+    """An interior wall (front face at loc.y, facing -Y) with a real window hole and a night backdrop
+    1.4 m behind it. Things placed between y+0.15 and y+1.3 are seen through the window."""
+    x, y, z = loc
+    th = 0.15
+    W = 8.0
+    box(((W - w) / 2, th, 4), (x - (w + (W - w) / 2) / 2 - 0, y + th / 2, 2), wall, bevel=0)
+    box(((W - w) / 2, th, 4), (x + (w + (W - w) / 2) / 2, y + th / 2, 2), wall, bevel=0)
+    box((w, th, sill), (x, y + th / 2, sill / 2), wall, bevel=0)
+    box((w, th, 4 - sill - h), (x, y + th / 2, sill + h + (4 - sill - h) / 2), wall, bevel=0)
+    white = (0.95, 0.95, 0.95)
+    for dx in (-w / 2, w / 2):
+        box((0.06, 0.08, h + 0.06), (x + dx, y - 0.01, sill + h / 2), white, bevel=0)
+    for dz in (0, h):
+        box((w + 0.06, 0.08, 0.06), (x, y - 0.01, sill + dz), white, bevel=0)
+    box((10, 0.1, 6), (x, y + 2.6, 2.5), night, bevel=0, emit=0.5)                               # night sky
+    for k in range(18):
+        r = random.Random(k)
+        ball(0.012, (x + r.uniform(-1.5, 1.5), y + 2.5, sill + r.uniform(0.3, 2.0)), (1, 1, 0.9), emit=6, seg=8)
+    box((10, 3, 0.1), (x, y + 1.6, -0.05), (0.1, 0.16, 0.09), bevel=0)                           # dark lawn
