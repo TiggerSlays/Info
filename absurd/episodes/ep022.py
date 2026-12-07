@@ -171,6 +171,10 @@ def shot_1(n, words):
     key(d["door"], 1, rot=(0, 0, _r(-95)))
     key(d["door"], n - 2, rot=(0, 0, _r(-95)))
     key(d["door"], n, rot=(0, 0, 0))
+    from kit import Todd
+    todd = Todd((SOFA[0] + 0.45, SOFA[1] - 0.05, 0))                  # Todd on the sofa, eating cereal, watching
+    todd.pose(1, SIT_SOFA)
+    todd.chew(1, n, rate=5)
     cam, tgt = camera((-0.2, 1.6, 1.1), offset=(0.3, -3.2, 0.35), lens=24)
     push_in(cam, 1, n, 0.15)
     t = cam_text(cam, "EMOTIONALLY\nUNAVAILABLE", (0, 0.32, -1.0), size=0.07, color=(1, 0.2, 0.2))
@@ -278,7 +282,13 @@ def shot_6(n, words):
         key(d.tag, f, rot=(0, _r(25 if (f // 8) % 2 else -25), 0))
     fo = _w(words, "forty", n // 2)
     float_text("$40", (0.0, 0.7, 2.1), fo, n, color=(0.3, 1, 0.4), size=0.22, rise=0.15, drift=0.0)
-    cam, tgt = camera((0, 1.0, 1.3), offset=(0.1, -2.6, 0.2), lens=26)
+    from kit import Todd, cash_bill                                    # the seller was Todd: he pockets the $40
+    todd = Todd((1.0, 0.95, 0), rot_z=_r(-35), bowl=False)
+    cash_bill(todd.hand("R"), (0, -0.03, -0.1), rot=(_r(90), 0, 0), label="$40", s=1.3)
+    for k, f in enumerate(range(fo, n, 5)):
+        todd.pose(f, {"shoulderR": (-70 + 15 * (k % 2), 0, -10), "elbowR": (-60, 0, 0), "head": (10, 0, 0)})
+    key(todd.mouth, 1, scale=(1.6, 1, 1.0))
+    cam, tgt = camera((0.3, 1.0, 1.3), offset=(0.1, -2.8, 0.2), lens=26)
     push_in(cam, 1, n, 0.15)
 
 

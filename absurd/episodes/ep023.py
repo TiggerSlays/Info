@@ -1,8 +1,8 @@
-"""Episode 023: "Never Hire a Drunk Hypnotist". User-written narration, cut to 12 of its 18 lines so it runs
-under 45 s at Dan's normal speed (the full set of takes is in runs/absurd_ep023/dan_full). The alcoholic line is
-shown instead of said: the hypnotist swigs from a bottle and hiccups through the session. You become a human
-microwave: a glass turntable appears under you, you glow yellow, hum and slowly spin, then scream DING.
-Signature on line 2. Render: --polish --fast --hd. Script: ep023_script.md"""
+"""Episode 023: "Never Hire a Drunk Hypnotist". User-written narration, all 18 lines word for word, Dan at 2x speed
+(--tempo 2.0, matched to the reference TikTok's ~5 words/s). Todd (the roommate) is the drunk hypnotist: top hat,
+red nose, a bottle and a pocket watch. You become a human microwave: a glass turntable appears under you, you glow
+yellow, hum and slowly spin, then scream DING. Signature on line 2. Render: --polish --fast --hd --tempo 2.0.
+Script: ep023_script.md"""
 
 TITLE = "Never Hire a Drunk Hypnotist"
 
@@ -16,26 +16,34 @@ WORD_SFX = [
     ("dumbass", BASS, 1.4, 0.5, "start", 2),
     ("dumbass", "mi:/media/sounds/vine-boom.mp3", 1.0, 0.35, "start", 2),
     ("hypnotist", "mi:/media/sounds/hypnosis_c2KhdOi.mp3", 1.6, 0.35, "start", 3),
-    ("session", "mi:/media/sounds/casbi-hiccup.mp3", 0.8, 0.45, "end", 4),
-    ("microwave", "mi:/media/sounds/vine-boom.mp3", 1.0, 0.35, "start", 4),
-    ("touches", "mi:/media/sounds/cartoon-boing_7vRWDlc.mp3", 0.8, 0.3, "start", 5),
-    ("humming", HUM, 2.4, 0.4, "start", 5),
-    ("ding", DING, 1.0, 0.55, "start", 5),
-    ("calls", RING, 1.2, 0.3, "start", 6),
-    ("calls", RING, 1.2, 0.3, "start", 7),
+    ("microwave", "mi:/media/sounds/vine-boom.mp3", 1.0, 0.35, "start", 6),
+    ("touches", "mi:/media/sounds/cartoon-boing_7vRWDlc.mp3", 0.8, 0.3, "start", 7),
+    ("humming", HUM, 2.4, 0.4, "start", 7),
+    ("ding", DING, 1.0, 0.55, "start", 7),
     ("calls", RING, 1.2, 0.3, "start", 8),
-    ("exorcist", "mi:/media/sounds/dun-dun-dun-sound-effect-brass_8nFBccR.mp3", 1.6, 0.35, "end", 8),
-    ("burrito", HUM, 2.0, 0.3, "start", 9),
-    ("shut", "mi:/media/sounds/shhhh-quitr.mp3", 1.2, 0.5, "start", 9),
-    ("perfectly", DING, 1.0, 0.55, "end", 10),
-    ("restaurant", "mi:/media/sounds/cha-chingg-se.mp3", 1.0, 0.35, "end", 11),
-    ("dating", "mi:/media/sounds/meme-violin-sad-violin.mp3", 3.5, 0.3, "start", 12),
+    ("calls", RING, 1.2, 0.3, "start", 9),
+    ("calls", RING, 1.2, 0.3, "start", 10),
+    ("exorcist", "mi:/media/sounds/dun-dun-dun-sound-effect-brass_8nFBccR.mp3", 1.6, 0.35, "end", 10),
+    ("burrito", HUM, 2.0, 0.3, "start", 11),
+    ("shut", "mi:/media/sounds/shhhh-quitr.mp3", 1.2, 0.5, "start", 11),
+    ("perfectly", DING, 1.0, 0.55, "end", 12),
+    ("restaurant", "mi:/media/sounds/cha-chingg-se.mp3", 1.0, 0.35, "end", 14),
+    ("dating", "mi:/media/sounds/meme-violin-sad-violin.mp3", 3.5, 0.3, "start", 18),
+    ("fifty", "mi:/media/sounds/cha-chingg-se.mp3", 1.0, 0.35, "start", 4),
+    ("alcoholic", "mi:/media/sounds/gulp-gulp-drinking.mp3", 1.2, 0.4, "start", 5),
+    ("alcoholic", "mi:/media/sounds/casbi-hiccup.mp3", 0.8, 0.45, "end", 5),
+    ("business", "mi:/media/sounds/cha-chingg-se.mp3", 1.0, 0.4, "start", 13),
+    ("paid", "mi:/media/sounds/sadtrombone.swf.mp3", 1.6, 0.35, "end", 15),
+    ("damage", "mi:/media/sounds/vine-boom.mp3", 1.0, 0.4, "start", 16),
+    ("chicken", DING, 1.0, 0.45, "end", 17),
 ]
 
 LINES = [
     "Your girlfriend tells you she wants to spice things up in the bedroom.",
     "But you, being a certified dumbass,",
     "decide to hire a hypnotist.",
+    "For fifty bucks, this guy promises to fix your sex life.",
+    "Unfortunately, he's also a fucking alcoholic.",
     "Halfway through the session, he accidentally hypnotizes you into thinking you're a microwave.",
     "Every time your girlfriend touches you, you start humming for thirty seconds and scream DING.",
     "She calls your mother.",
@@ -43,11 +51,15 @@ LINES = [
     "The priest calls an exorcist.",
     "The exorcist shows up, puts a frozen burrito on your lap and tells everyone to shut the fuck up.",
     "Thirty seconds later, the burrito is perfectly cooked.",
+    "Your girlfriend immediately sees a business opportunity.",
     "Six months later, you're working fourteen-hour shifts at a Mexican restaurant.",
+    "You're not getting paid.",
+    "You've got third-degree emotional damage.",
+    "And every Tuesday, some fat bastard comes in and asks you to defrost his chicken.",
     "Meanwhile, your girlfriend is dating the fucking hypnotist.",
 ]
 
-PAUSE_AFTER = {2: 0.45}
+PAUSE_AFTER = {2: 0.4}
 TAIL = 0.6
 
 GUY = dict(shirt=(0.9, 0.5, 0.15), pants=(0.2, 0.25, 0.4))
@@ -97,17 +109,15 @@ def _gf(loc=(0, 0, 0), rot=0, name="gf"):
 
 
 def _hypnotist(loc=(0, 0, 0), rot=0, name="hyp"):
-    """Purple suit, top hat, curly mustache, a red drinker's nose. self.bottle in the left fist, self.watch
-    (a pendulum pivot: rotate about local Y) hanging from the right fist."""
-    from kit import Person, ball, box, cyl, empty, mustache, top_hat
-    p = Person(name, loc=loc, shirt=SUIT, pants=(0.08, 0.06, 0.1), hair=(0.1, 0.08, 0.08))
-    p.root.rotation_euler = (0, 0, _r(rot))
-    top_hat(p.head, (0, 0, 0.2))
-    mustache(p)
+    """Todd moonlighting as a hypnotist: his stained tank top and messy hair, plus a top hat, a red drinker's nose
+    and flushed cheeks. self.bottle in the left fist, self.watch (a pendulum pivot: rotate about local Y) hanging
+    from the right fist."""
+    from kit import Todd, ball, box, cyl, empty, top_hat
+    p = Todd(loc, rot_z=_r(rot), bowl=False)
+    top_hat(p.head, (0, 0, 0.27))
     ball(0.034, (0, -0.19, 0.06), (0.85, 0.15, 0.15), p.head)                             # red nose
     for side in (-1, 1):
         ball(0.03, (side * 0.09, -0.155, 0.03), (0.95, 0.45, 0.45), p.head, scale=(1, 0.4, 0.7))  # flushed cheeks
-    box((0.05, 0.02, 0.32), (0, -0.135, 0.3), (0.95, 0.95, 0.95), p.torso, bevel=0.005)  # shirt front
     b = empty(name + "_bottle", (0, 0, -0.11), p.hand("L"))
     cyl(0.04, 0.2, (0, 0, -0.02), (0.15, 0.45, 0.2), b, rough=0.15)
     cyl(0.016, 0.08, (0, 0, 0.11), (0.15, 0.45, 0.2), b, rough=0.15)
@@ -322,12 +332,12 @@ def shot_3(n, words):
         for e in p.eyes:
             key(e, hi, scale=1.0)
             key(e, hi + 4, scale=1.4)
-    float_text("HYPNOTIST\n$50", (0.3, 0.3, 2.25), hi + 4, n, color=(1.0, 0.85, 0.2), size=0.15, rise=0.1, drift=0.0)
+    float_text("TODD THE\nHYPNOTIST", (0.3, 0.3, 2.25), hi + 4, n, color=(1.0, 0.85, 0.2), size=0.15, rise=0.1, drift=0.0)
     cam, tgt = camera((0.2, 0.4, 1.25), offset=(0.0, -3.4, 0.25), lens=26)
     push_in(cam, 1, n, 0.12)
 
 
-def shot_4(n, words):
+def shot_6(n, words):
     """The session: you sit on a chair staring at the swinging watch. He swigs, hiccups ('HIC!'), sways and the
     watch goes wild. On 'microwave' a thought bubble pops over your head with a microwave in it and your face
     goes stiff."""
@@ -371,7 +381,7 @@ def shot_4(n, words):
     push_in(cam, mi, n, 0.12)
 
 
-def shot_5(n, words):
+def shot_7(n, words):
     """Microwave mode: your girlfriend pokes your shoulder - a glass turntable appears under you, you glow yellow,
     hum and slowly turn (a 0:30 timer counts down over your head). On 'DING' you throw your arms up screaming and
     she leaps back."""
@@ -417,7 +427,7 @@ def shot_5(n, words):
     push_in(cam, 1, n, 0.12)
 
 
-def shot_6(n, words):
+def shot_8(n, words):
     """She calls your mother: close on her, phone to her ear, panicking. You keep turning and glowing behind her."""
     from kit import camera, phone_prop, push_in
     _bedroom()
@@ -433,7 +443,7 @@ def shot_6(n, words):
     push_in(cam, 1, n, 0.15)
 
 
-def shot_7(n, words):
+def shot_9(n, words):
     """Your mother (cardigan, bun) in her kitchen, phone to ear, gasping, then crossing herself."""
     from kit import _glow_light, camera, kitchen_set, old_person, phone_prop, push_in, reset_scene
     reset_scene(sky=(0.6, 0.7, 0.85), sky_strength=0.5, sun_energy=0.6)
@@ -450,7 +460,7 @@ def shot_7(n, words):
     push_in(cam, 1, n, 0.15)
 
 
-def shot_8(n, words):
+def shot_10(n, words):
     """The priest in church, phone to ear, looking up to the heavens, then a slow nod."""
     from kit import Priest, _glow_light, camera, church_set, phone_prop, push_in
     church_set()
@@ -492,7 +502,7 @@ def _bystanders():
     return gf, mom, pr
 
 
-def shot_9(n, words):
+def shot_11(n, words):
     """The exorcist strides in (shades, purple stole), drops a frosty foil burrito onto your lap - you're sitting
     stiff on a chair on the glass turntable - then spins to the room, finger to lips: 'SHHH'. Everyone freezes."""
     from kit import camera, chair, cut, empty, float_text, fly, hide_until, key, push_in, walk
@@ -541,7 +551,7 @@ def shot_9(n, words):
     del ch, sh
 
 
-def shot_10(n, words):
+def shot_12(n, words):
     """Close on the burrito on your glowing, turning lap: the frost melts away, steam starts to curl up. On
     'perfectly cooked' everyone gasps and your girlfriend's eyes turn into dollar signs."""
     from kit import ball, camera, cut, empty, float_text, key, mat, push_in, text
@@ -584,19 +594,12 @@ def shot_10(n, words):
         p.pose(co + 2, {"shoulderR": (-40, 0, -30), "elbowR": (-120, 0, 0), "shoulderL": (-40, 0, 30),
                         "elbowL": (-120, 0, 0)})
         key(p.mouth, co, scale=(1.5, 1, 3.5))
-    for e in gf.eyes:                                                                # $ eyes
-        d = text("$", (0, -0.03, 0), (0.2, 0.9, 0.3), size=0.07, parent=e, extrude=0.0)
-        d.location = (0, -0.03, -0.02)
-        d.data.materials[0] = mat((0.2, 0.95, 0.3), emit=3.0)
-        key(d, 1, scale=0.001)
-        key(d, co + 4, scale=0.001)
-        key(d, co + 8, scale=1.6)
     cam, tgt = camera((Y[0], Y[1] - 0.3, 0.95), offset=(0.15, -1.25, 0.35), lens=30)
     cut(cam, tgt, co, (0.9, -0.9, 1.65), (1.25, 0.3, 1.62), lens=32)
     push_in(cam, co, n, 0.15)
 
 
-def shot_11(n, words):
+def shot_14(n, words):
     """Six months later: the restaurant. You stand behind the counter in a visor, glowing and slowly turning on a
     glass plate, arms out flat, a burrito on your palms. A queue of customers with burritos. Your girlfriend works
     the till, cash flying. A wall clock spins through the shift."""
@@ -635,7 +638,7 @@ def shot_11(n, words):
     push_in(cam, 1, n, 0.12)
 
 
-def shot_12(n, words):
+def shot_18(n, words):
     """Meanwhile: your girlfriend and the hypnotist at a restaurant table, her arm around him, hearts floating up,
     he swigs from his bottle. Behind them you keep turning and glowing at the counter, a tear rolling down."""
     from kit import black_cut, camera, chair, heart_shape, key, push_in, tear_run
@@ -670,3 +673,183 @@ def shot_12(n, words):
     cam, tgt = camera((-0.6, 1.2, 1.4), offset=(0.0, -3.6, 0.3), lens=24)
     push_in(cam, 1, n, 0.12)
     black_cut(cam, n - 1)
+
+
+def _dollar_eyes(p, f):
+    from kit import key, mat, text
+    for e in p.eyes:
+        d = text("$", (0, -0.03, 0), (0.2, 0.9, 0.3), size=0.07, parent=e, extrude=0.0)
+        d.location = (0, -0.03, -0.02)
+        d.data.materials[0] = mat((0.2, 0.95, 0.3), emit=3.0)
+        key(d, 1, scale=0.001)
+        key(d, max(1, f - 1), scale=0.001)
+        key(d, f + 4, scale=1.6)
+
+
+def shot_4(n, words):
+    """'For fifty bucks': you hand Todd a $50 bill (it flies into his fist), he gives a big thumbs up.
+    '100% GUARANTEED' pops over him."""
+    from kit import camera, cash_bill, float_text, fly, hide_until, key, push_in
+    _bedroom()
+    you = _you((-0.55, 0.3, 0), rot=55)
+    hy = _hypnotist((0.55, 0.45, 0), rot=-55)
+    fi = _w(words, "fifty", 4)
+    pr = _w(words, "promises", n // 2)
+    you.pose(fi - 2, {"shoulderR": (-75, 0, -10), "elbowR": (-10, 0, 0)})
+    b = cash_bill(None, (-0.2, 0.05, 1.25), label="$50", s=1.4)
+    key(b, 1, rot=(0, 0, _r(30)))
+    fly(b, fi + 2, fi + 10, (-0.2, 0.05, 1.25), (0.3, 0.2, 1.2), arc=0.2, spin=(0, 0, 200))
+    hide_until(b, fi + 11, show=False)
+    hy.pose(fi + 8, {"shoulderR": (-60, 0, -10), "elbowR": (-30, 0, 0)})
+    hy.pose(pr, {"shoulderR": (-100, 0, -20), "elbowR": (-90, 0, 0), "head": (0, 0, 8)})       # thumbs up
+    hy.talk(pr, n - 4, rate=3)
+    float_text("100%\nGUARANTEED", (0.55, 0.2, 2.15), pr, n, color=(0.3, 1.0, 0.4), size=0.13, rise=0.1, drift=0.0)
+    for e in you.eyes:
+        key(e, 1, scale=1.2)
+    cam, tgt = camera((0.0, 0.4, 1.35), offset=(0.1, -2.7, 0.2), lens=26)
+    push_in(cam, 1, n, 0.12)
+
+
+def shot_5(n, words):
+    """'He's also a fucking alcoholic': close on Todd chugging the bottle, empties rolling at his feet, a big
+    'HIC!' and he sways."""
+    from kit import camera, cyl, float_text, push_in
+    _bedroom()
+    hy = _hypnotist((0.2, 0.6, 0), rot=-10)
+    for k, (x, y, a) in enumerate([(-0.2, 0.35, 20), (0.45, 0.3, -40), (0.1, 0.15, 75), (0.7, 0.55, 10)]):
+        cyl(0.04, 0.24, (x, y, 0.04), (0.15, 0.45, 0.2), rot=(_r(90), 0, _r(a)), rough=0.15)
+    al = _w(words, "alcoholic", n // 2)
+    _swig(hy, 2, hold=max(4, al - 10))
+    float_text("HIC!", (0.4, 0.3, 2.05), al + 4, n, color=(0.4, 1.0, 0.4), size=0.15, rise=0.25, drift=0.1)
+    _sway(hy, al, n, -10, amp=10)
+    cam, tgt = camera((0.2, 0.6, 1.5), offset=(0.1, -2.0, 0.0), lens=28)
+    push_in(cam, 1, n, 0.15)
+
+
+def shot_13(n, words):
+    """'Business opportunity': close on your girlfriend, eyes turning into green dollar signs, rubbing her hands.
+    '$$$' floats up. You glow behind her with the burrito."""
+    from kit import camera, float_text, push_in
+    _bedroom()
+    gf = _gf((0.35, 0.2, 0), rot=10)
+    bu = _w(words, "business", n // 2)
+    gf.pose(1, "stand")
+    for k, f in enumerate(range(bu, n, 6)):
+        z = 8 if k % 2 else -8
+        gf.pose(f, {"shoulderR": (-55, 0, -35 + z), "elbowR": (-80, 0, 0), "shoulderL": (-55, 0, 35 + z),
+                    "elbowL": (-80, 0, 0), "head": (0, 0, 0)})
+    _dollar_eyes(gf, bu)
+    gf.brows_up(bu, 0.03, tilt=0.4)
+    float_text("$$$", (0.35, 0.0, 2.0), bu + 2, n, color=(0.3, 1.0, 0.4), size=0.15, rise=0.3, drift=0.0)
+    you = _you((-0.65, 1.3, 0))
+    you.pose(1, SIT_LAP)
+    from kit import chair
+    chair((-0.65, 1.4, 0))
+    _microwave_on(you, 1, n, (-0.65, 1.3, 0), base_rot=0, turns=0.15)
+    _burrito(None, (-0.65, 1.0, 0.74), name="b_lap")
+    cam, tgt = camera((0.25, 0.3, 1.55), offset=(0.1, -1.9, 0.0), lens=30)
+    push_in(cam, 1, n, 0.15)
+
+
+def _you_at_counter(n, head_tilt=0, light=45):
+    from kit import visor
+    Y = (0.0, 2.1, 0)
+    you = _you(Y)
+    you.pose(1, {"shoulderR": (-85, 0, 8), "shoulderL": (-85, 0, -8), "elbowR": (0, 0, 0), "elbowL": (0, 0, 0),
+                 "head": (head_tilt, 0, 0)})
+    visor(you)
+    _burrito(None, (0, 1.6, 1.32), name="b_hold")
+    _microwave_on(you, 1, n, Y, base_rot=0, turns=0.0, plate=False, light=light)
+    return you
+
+
+def shot_15(n, words):
+    """'You're not getting paid': close on you glowing behind the counter; a paycheck flips up in front of you:
+    $0.00. Your girlfriend pockets a wad of cash at the till."""
+    from kit import box, camera, float_text, key, mat, paper, push_in, text
+    _restaurant()
+    you = _you_at_counter(n)
+    for e in you.eyes:
+        key(e, 1, scale=(1, 1, 0.55))
+    pa = _w(words, "paid", n // 2)
+    chk = paper((0.3, 1.15, 1.6), rot=(0, 0, 0))
+    chk.scale = (1.6, 1, 0.8)
+    t = text("PAYCHECK\n$0.00", (0, -0.006, 0.0), (0.1, 0.4, 0.15), size=0.055, parent=chk, extrude=0.0)
+    t.data.materials[0] = mat((0.1, 0.45, 0.15))
+    key(chk, 1, scale=0.001)
+    key(chk, max(2, pa - 8), scale=0.001)
+    key(chk, pa - 2, scale=(1.6, 1, 0.8))
+    gf = _gf((1.15, 2.1, 0), rot=-20)
+    box((0.45, 0.35, 0.3), (1.15, 1.6, 1.21), (0.25, 0.25, 0.3), bevel=0.02)
+    gf.pose(1, {"shoulderR": (-70, 0, -10), "elbowR": (-40, 0, 0)})
+    gf.pose(pa, {"shoulderR": (-20, 0, -10), "elbowR": (-60, 0, 0)})
+    float_text("$0.00", (0.3, 1.0, 2.1), pa, n, color=(1.0, 0.3, 0.25), size=0.14, rise=0.1, drift=0.0)
+    cam, tgt = camera((0.35, 1.6, 1.65), offset=(0.0, -2.4, 0.0), lens=28)
+    push_in(cam, 1, n, 0.15)
+
+
+def shot_16(n, words):
+    """'Third-degree emotional damage': extreme close-up on your face, tears streaming, smoke rising off your head,
+    '3RD DEGREE EMOTIONAL DAMAGE' in red."""
+    from kit import ball, camera, float_text, key, push_in, tear_run
+    import random
+    _restaurant()
+    you = _you_at_counter(n, head_tilt=8, light=55)
+    tear_run(you.head, 1, n, side=1, period=10)
+    tear_run(you.head, 4, n, side=-1, period=10)
+    key(you.mouth, 1, scale=(1.3, 1, 0.6))
+    you.brows_up(1, 0.02, tilt=-0.5)
+    r = random.Random(7)
+    for k in range(7):
+        b = ball(0.06 * r.uniform(0.7, 1.3), (r.uniform(-0.15, 0.15), 2.1, 2.0), (0.4, 0.4, 0.42), rough=1.0)
+        f0 = 1 + 5 * k
+        key(b, 1, scale=0.001)
+        key(b, f0, scale=0.001, loc=(r.uniform(-0.12, 0.12), 2.1, 1.98))
+        key(b, f0 + 24, scale=2.0, loc=(r.uniform(-0.3, 0.3), 2.1, 2.5))
+    da = _w(words, "damage", n // 2)
+    em = _w(words, "emotional", n // 3)
+    float_text("3RD DEGREE\nEMOTIONAL\nDAMAGE", (0.0, 1.85, 2.05), em, n, color=(1.0, 0.2, 0.15), size=0.06,
+               rise=0.03, drift=0.0)
+    cam, tgt = camera((0.0, 2.1, 1.8), offset=(0.0, -1.1, 0.0), lens=30)
+    push_in(cam, 1, n, 0.2)
+    del da
+
+
+def shot_17(n, words):
+    """'Every Tuesday': EVERY TUESDAY card. A big-bellied customer waddles up and slams a frozen chicken on the
+    counter in front of you. You start glowing on 'defrost'."""
+    from kit import Person, belly, cam_text, camera, hide_until, key, push_in, turkey, walk
+    _restaurant()
+    you = _you_at_counter(n, light=0)
+    de = _w(words, "defrost", n * 2 // 3)
+    from kit import _glow_light, key_energy
+    gl = _glow_light("defrost_glow", (0, 1.5, 1.3), GLOW, 0, radius=0.5)
+    key_energy(gl, de - 1, 0)
+    key_energy(gl, de + 3, 60)
+    fat = Person("fatguy", loc=(1.8, 0.0, 0), shirt=(0.35, 0.55, 0.3), pants=(0.25, 0.22, 0.2), hair=(0.12, 0.1, 0.08))
+    belly(fat, (0.35, 0.55, 0.3), size=0.55)
+    fa = _w(words, "fat", n // 3)
+    co = _w(words, "comes", fa + 10)
+    asks = _w(words, "asks", n // 2)
+    key(fat.root, 1, rot=(0, 0, _r(-135)))
+    walk(fat, max(1, fa - 6), asks - 2, (1.8, 0.0, 0), (0.75, 1.0, 0), step_frames=7)
+    key(fat.root, asks - 2, rot=(0, 0, _r(-135)))
+    key(fat.root, asks + 2, rot=(0, 0, _r(-120)))
+    tk, _ = turkey((0.25, 1.0, 1.0), s=0.5, frozen=True)
+    tk.parent = None
+    key(tk, 1, loc=(0.6, 0.6, 1.0))
+    for f in range(max(1, fa - 6), asks - 1, 2):
+        t = (f - max(1, fa - 6)) / max(1, asks - 2 - max(1, fa - 6))
+        key(tk, f, loc=(1.6 + (0.6 - 1.6) * t, 0.0 + 1.1 * t, 1.05))
+    key(tk, asks + 2, loc=(0.3, 1.3, 1.4))
+    key(tk, asks + 5, loc=(0.3, 1.35, 1.08))
+    fat.pose(asks + 2, {"shoulderR": (-80, 0, -10), "elbowR": (-20, 0, 0), "shoulderL": (-80, 0, 10),
+                        "elbowL": (-20, 0, 0)})
+    fat.talk(asks, n - 3, rate=4)
+    for e in you.eyes:
+        key(e, asks, scale=1.0)
+        key(e, asks + 4, scale=1.4)
+    cam, tgt = camera((0.3, 1.2, 1.4), offset=(-1.0, -3.0, 0.35), lens=24)
+    t = cam_text(cam, "EVERY TUESDAY", (0, 0.36, -1.0), size=0.05, color=(1, 1, 1))
+    hide_until(t, co + 15, show=False)
+    push_in(cam, 1, n, 0.12)
