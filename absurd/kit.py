@@ -4689,3 +4689,316 @@ def pill_bag(parent=None, loc=(0, 0, 0), rot=(0, 0, 0), n=14, seed=2):
         pill_box(root, (r.uniform(-0.2, 0.2), r.uniform(-0.12, 0.12), 0.0 + r.uniform(-0.05, 0.25)),
                  rot=(r.uniform(-0.6, 0.6), r.uniform(-0.6, 0.6), r.uniform(-1, 1)), s=0.55)
     return root
+
+
+# ---------------------------------------------------------------- episode 20 (stripper at the retirement home)
+BEIGE = (0.78, 0.74, 0.6)
+CARDIGAN_G = (0.62, 0.5, 0.78)       # grandma lavender
+CARDIGAN_P = (0.5, 0.36, 0.24)       # grandpa brown
+SEQUIN = (0.95, 0.15, 0.6)
+
+
+def specs(p, color=(0.12, 0.1, 0.1), r=0.052):
+    """Big round old-person glasses on a Person's head."""
+    root = empty("specs", (0, -0.19, 0.15), p.head)
+    for side in (-1, 1):
+        torus(r, 0.008, (side * 0.064, 0, 0), color, root, rot=(math.pi / 2, 0, 0))
+    box((0.03, 0.008, 0.008), (0, 0, 0.01), color, root, bevel=0)
+    return root
+
+
+def x_eyes_at(p, frame, color=(0.05, 0.05, 0.06)):
+    """X eyes + dropped jaw that switch on at `frame` (cartoon dead, non-graphic)."""
+    for side, e in zip((-1, 1), p.eyes):
+        key(e, frame - 1, scale=1.0)
+        key(e, frame, scale=0.001)
+        for a in (45, -45):
+            b = box((0.1, 0.012, 0.024), (side * 0.064, -0.2, 0.15), color, p.head, rot=(0, math.radians(a), 0),
+                    bevel=0)
+            key(b, 1, scale=0.001)
+            key(b, frame - 1, scale=0.001)
+            key(b, frame, scale=1.0)
+    key(p.mouth, frame - 1, scale=(1, 1, 1))
+    key(p.mouth, frame, scale=(1.2, 1, 4.5))
+
+
+def old_person(name, loc=(0, 0, 0), rot_z=0.0, shirt=CARDIGAN_P, pants=(0.45, 0.42, 0.38), hair=(0.92, 0.92, 0.94),
+               bald=False, bun=False, glasses=True):
+    p = Person(name, shirt=shirt, pants=pants, hair=hair, loc=loc)
+    p.root.rotation_euler = (0, 0, rot_z)
+    if bald:                                     # hide the hair cap, add white side tufts
+        for o in p.head.children:
+            if o.type == "MESH" and abs(o.location.z - 0.185) < 1e-3:
+                o.scale = (0.001, 0.001, 0.001)
+        for side in (-1, 1):
+            ball(0.06, (side * 0.15, 0.04, 0.17), hair, p.head, scale=(0.6, 1, 0.8))
+    if bun:
+        ball(0.085, (0, 0.13, 0.3), hair, p.head)
+    if glasses:
+        specs(p)
+    for b in p.brows:
+        b.data.materials[0] = mat(hair)
+    p.pose(1, "stand")
+    return p
+
+
+def party_hat(head, color=(0.2, 0.6, 0.95), tilt=0.25):
+    root = empty("phat", (0.04, 0.0, 0.3), head)
+    root.rotation_euler = (0, tilt, 0)
+    cone(0.09, 0.0, 0.26, (0, 0, 0.13), color, root)
+    ball(0.035, (0, 0, 0.27), (1, 0.9, 0.2), root)
+    torus(0.07, 0.012, (0, 0, 0.06), (1, 0.9, 0.2), root)
+    return root
+
+
+def grandpa(loc=(0, 0, 0), rot_z=0.0):
+    p = old_person("grandpa", loc, rot_z, shirt=CARDIGAN_P, pants=(0.42, 0.4, 0.36), bald=True)
+    for k in range(3):                           # cardigan buttons
+        ball(0.015, (0, -0.135, 0.5 - k * 0.12), (0.9, 0.85, 0.6), p.torso)
+    party_hat(p.head)
+    return p
+
+
+def grandma(loc=(0, 0, 0), rot_z=0.0):
+    p = old_person("grandma", loc, rot_z, shirt=CARDIGAN_G, pants=(0.4, 0.38, 0.5), hair=(0.8, 0.8, 0.84), bun=True)
+    for k in range(9):                           # pearls
+        a = math.radians(-60 + k * 15)
+        ball(0.018, (math.sin(a) * 0.13, -0.135 + (1 - math.cos(a)) * 0.05, 0.6 - math.cos(a) * 0.06),
+             (0.97, 0.96, 0.92), p.torso, rough=0.2)
+    return p
+
+
+def walker(loc=(0, 0, 0), rot_z=0.0):
+    """Aluminium walking frame, open side toward +Y. Root at floor centre."""
+    root = empty("walker", loc)
+    root.rotation_euler = (0, 0, rot_z)
+    al = (0.78, 0.8, 0.82)
+    for x in (-0.25, 0.25):
+        for y in (-0.15, 0.15):
+            cyl(0.016, 0.82, (x, y, 0.41), al, root, metal=0.8, rough=0.3)
+            ball(0.04, (x, y, 0.035), (0.8, 0.95, 0.2), root)                       # tennis balls
+        cyl(0.018, 0.34, (x, 0, 0.82), al, root, rot=(math.pi / 2, 0, 0), metal=0.8, rough=0.3)
+        cyl(0.03, 0.18, (x, 0.02, 0.83), (0.15, 0.15, 0.15), root, rot=(math.pi / 2, 0, 0))   # grips
+    cyl(0.016, 0.5, (0, -0.15, 0.82), al, root, rot=(0, math.pi / 2, 0), metal=0.8, rough=0.3)
+    cyl(0.016, 0.5, (0, -0.15, 0.3), al, root, rot=(0, math.pi / 2, 0), metal=0.8, rough=0.3)
+    return root
+
+
+def boa(p, color=(1.0, 0.45, 0.75)):
+    """Feather boa round the shoulders (fuzzy ring of balls)."""
+    root = empty("boa", (0, 0, 0.58), p.torso)
+    for k in range(18):
+        a = k / 18 * math.tau
+        ball(0.05, (math.sin(a) * 0.24, math.cos(a) * 0.16, 0.02 * math.sin(3 * a)), color, root, rough=0.95)
+    for side in (-1, 1):
+        for k in range(4):
+            ball(0.045, (side * 0.17, -0.15, -0.08 - k * 0.08), color, root, rough=0.95)
+    return root
+
+
+def stripper(loc=(0, 0, 0), rot_z=0.0):
+    """Fully clothed: sequin jumpsuit, feather boa, big hair, heart sunglasses."""
+    p = Person("stripper", shirt=SEQUIN, pants=SEQUIN, hair=(0.95, 0.8, 0.35), loc=loc)
+    p.root.rotation_euler = (0, 0, rot_z)
+    sq = mat(SEQUIN, rough=0.15, emit=0.25, metal=0.6)
+    for o in p.torso.children:
+        if o.type == "MESH":
+            o.data.materials[0] = sq
+    ball(0.22, (0, 0.08, 0.12), (0.95, 0.8, 0.35), p.head, scale=(1.05, 0.9, 1.15))                # big hair
+    box((0.2, 0.12, 0.3), (0, 0.12, -0.12), (0.95, 0.8, 0.35), p.head, bevel=0.05)
+    for side in (-1, 1):                                                                               # lashes
+        box((0.06, 0.01, 0.012), (side * 0.062, -0.175, 0.185), (0.05, 0.05, 0.05), p.head, bevel=0)
+    p.mouth.data.materials[0] = mat((0.85, 0.1, 0.25))
+    boa(p)
+    p.pose(1, "stand")
+    return p
+
+
+def dance_sexy(p, f0, f1, period=16, base=None, amp=1.0):
+    """Suggestive (fully clothed) dance: hip sways, arms up, slow body roll."""
+    f, k = f0, 0
+    while f <= f1:
+        s = 1 if k % 2 == 0 else -1
+        p.pose(f, {"shoulderR": (-160 + 20 * s, 0, -25), "elbowR": (-50, 0, 0),
+                   "shoulderL": (-150 - 20 * s, 0, 25), "elbowL": (-60, 0, 0),
+                   "torso": (6 * amp, 10 * s * amp, 8 * s * amp), "head": (-6, -8 * s, 6 * s),
+                   "hipR": (-10 * (s > 0), 0, -6), "hipL": (-10 * (s < 0), 0, 6),
+                   "kneeR": (14 * (s > 0), 0, 0), "kneeL": (14 * (s < 0), 0, 0)},
+               pelvis_z=0.93 - 0.03 * (s > 0))
+        f += period // 2
+        k += 1
+
+
+def heart_monitor(loc, rot_z=0.0):
+    """Monitor on a wheeled pole (screen faces -Y). Returns the screen for ecg_line."""
+    root = empty("hmon", loc)
+    root.rotation_euler = (0, 0, rot_z)
+    cyl(0.025, 1.2, (0, 0.05, 0.6), (0.65, 0.65, 0.68), root, metal=0.6)
+    for k in range(4):
+        a = k * math.pi / 2
+        box((0.3, 0.03, 0.03), (math.cos(a) * 0.15, 0.05 + math.sin(a) * 0.15, 0.05), (0.3, 0.3, 0.32), root,
+            rot=(0, 0, a), bevel=0)
+    box((0.55, 0.12, 0.4), (0, 0, 1.35), (0.85, 0.85, 0.82), root, bevel=0.03)
+    scr = box((0.48, 0.01, 0.32), (0, -0.065, 1.35), (0.02, 0.05, 0.03), root, bevel=0, emit=0.6)
+    ball(0.025, (0.22, -0.06, 1.52), (1, 0.15, 0.1), root, emit=2.0)
+    return scr
+
+
+def balloon(loc, color, s=1.0, sad=False, string=0.9):
+    root = empty("balloon", loc)
+    b = ball(0.16 * s, (0, 0, 0), color, root, scale=(1, 1, 1.18 if not sad else 0.55), rough=0.2)
+    cone(0.03 * s, 0.0, 0.05 * s, (0, 0, -0.2 * s * (1 if not sad else 0.5)), color, root, rot=(math.pi, 0, 0))
+    cyl(0.003, string, (0, 0, -0.2 * s - string / 2), (0.9, 0.9, 0.9), root)
+    del b
+    return root
+
+
+def banner(body, loc, w=2.0, color=(0.95, 0.85, 0.3), text_color=(0.7, 0.15, 0.2), rot_z=0.0, droop=None):
+    """A party banner (faces -Y). droop: index of a letter that hangs crooked."""
+    root = empty("banner", loc)
+    root.rotation_euler = (0, 0, rot_z)
+    n = len(body)
+    for k, ch in enumerate(body):
+        x = -w / 2 + (k + 0.5) * w / n
+        sag = -0.08 * math.sin(math.pi * (k + 0.5) / n)
+        pv = empty("flag", (x, 0, sag), root)
+        if droop is not None and k == droop:
+            pv.rotation_euler = (0, math.radians(70), 0)
+        box((w / n * 0.85, 0.01, 0.28), (0, 0, -0.15), color if k % 2 else (0.5, 0.75, 0.95), pv, bevel=0)
+        if ch != " ":
+            t = text(ch, (0, -0.06, -0.1), text_color, size=0.11, parent=pv, extrude=0.0)
+            t.location = (0, -0.06, -0.1)
+    cyl(0.005, w, (0, 0, 0.02), (0.9, 0.9, 0.9), root, rot=(0, math.pi / 2, 0))
+    return root
+
+
+def retirement_room(n=200, sign="HAPPY 90TH"):
+    """Depressing care-home common room. Back wall y=2.6, side walls x=+-2.6, door hole in the right wall
+    (y 0.0..0.9), window in the back wall at x -1.2. Returns dict(door_pivot, light, window_glass)."""
+    reset_scene(sky=(0.55, 0.6, 0.62), sky_strength=0.2, sun_energy=0.15)
+    fl = box((7, 7, 0.1), (0, 0, -0.05), (0.7, 0.68, 0.55), bevel=0)
+    fl.data.materials[0] = checker_mat((0.72, 0.7, 0.58), (0.6, 0.62, 0.5), scale=5.0, rough=0.45)
+    wall = (0.62, 0.66, 0.5)
+    _wall("x", 2.6, (-2.7, 2.7), 2.9, hole=(-1.75, -0.65, 1.0, 2.1), color=wall)
+    _wall("y", -2.6, (-3.0, 2.7), 2.9, color=wall)
+    _wall("y", 2.6, (-3.0, 2.7), 2.9, hole=(0.0, 0.9, 0.0, 2.1), color=wall)
+    box((5.4, 0.04, 0.9), (0, 2.53, 0.45), (0.55, 0.6, 0.45), bevel=0)                       # sad wainscot
+    box((7, 7, 0.1), (0, 0, 2.95), (0.85, 0.85, 0.8), bevel=0)                             # ceiling
+    box((1.1, 0.03, 1.1), (-1.2, 2.66, 1.55), (0.6, 0.7, 0.75), bevel=0, emit=0.6)          # grey sky outside
+    glass = box((1.1, 0.02, 1.1), (-1.2, 2.6, 1.55), (0.75, 0.85, 0.9), bevel=0, rough=0.05)
+    glass.data.materials[0] = mat((0.75, 0.85, 0.9), rough=0.05, metal=0.3)
+    for z in (1.0, 2.1):
+        box((1.2, 0.08, 0.06), (-1.2, 2.55, z), (0.9, 0.9, 0.88), bevel=0)
+    pv = empty("door_pivot", (2.6, 0.9, 0))
+    box((0.05, 0.9, 2.1), (0, -0.45, 1.05), (0.6, 0.45, 0.3), pv, bevel=0.01)
+    ball(0.03, (-0.05, -0.8, 1.0), (0.8, 0.75, 0.4), pv, metal=0.8)
+    banner(sign, (0.6, 2.5, 2.45), w=2.2, droop=len(sign) - 2)
+    wall_clock((1.9, 2.52, 2.1), hour=4, minute=10)
+    sg = box((0.7, 0.02, 0.4), (1.65, 2.52, 1.4), (0.97, 0.97, 0.95), bevel=0)
+    t = text("BINGO\nTUESDAY", (1.65, 2.5, 1.42), (0.2, 0.3, 0.6), size=0.09, extrude=0.0)
+    del sg, t
+    cyl(0.14, 0.3, (-2.2, 2.2, 0.15), (0.55, 0.3, 0.2))                                     # dead plant
+    for k in range(4):
+        cyl(0.01, 0.4, (-2.2 + 0.05 * (k - 1.5), 2.2, 0.45), (0.45, 0.38, 0.2), rot=(0.4 * (k - 1.5), 0.3, 0))
+    tube = box((1.4, 0.15, 0.04), (0, 0.8, 2.9), (0.9, 1.0, 0.9), bevel=0, emit=1.2)
+    del tube
+    light = _glow_light("fluoro", (0, 0.8, 2.7), (0.85, 1.0, 0.85), 150, radius=0.8)
+    _glow_light("room_fill", (0, -3.0, 1.8), (1.0, 0.95, 0.88), 60, radius=1.5)
+    for (x, y, c, sad) in ((-2.0, 2.2, (0.95, 0.3, 0.3), False), (2.3, 2.3, (0.3, 0.6, 0.95), True),
+                           (-2.3, -1.5, (0.95, 0.85, 0.2), True)):
+        balloon((x, y, 1.6 if not sad else 0.12), c, sad=sad, string=0.9 if not sad else 0.05)
+    return dict(door_pivot=pv, light=light, window_glass=glass)
+
+
+def cash_bill(parent, loc, rot=(0, 0, 0), label="$50", s=1.0):
+    root = empty("bill", loc, parent)
+    root.rotation_euler = rot
+    box((0.16 * s, 0.004, 0.07 * s), (0, 0, 0), (0.55, 0.8, 0.5), root, bevel=0)
+    t = text(label, (0, -0.004, -0.015 * s), (0.1, 0.35, 0.15), size=0.04 * s, parent=root, extrude=0.0)
+    t.location = (0, -0.004, -0.015 * s)
+    return root
+
+
+def uno_card(parent, loc, color, rot=(0, 0, 0), s=1.0, label="UNO"):
+    root = empty("card", loc, parent)
+    root.rotation_euler = rot
+    box((0.07 * s, 0.003, 0.1 * s), (0, 0, 0), color, root, bevel=0)
+    ball(0.028 * s, (0, -0.002, 0), (0.98, 0.98, 0.98), root, scale=(1, 0.05, 1.4))
+    if label:
+        t = text(label, (0, -0.006, -0.008 * s), color, size=0.018 * s, parent=root, extrude=0.0)
+        t.location = (0, -0.006, -0.008 * s)
+    return root
+
+
+def stretcher(loc, rot_z=0.0):
+    """Ambulance stretcher (long axis along Y). Top at z 0.8. Returns root."""
+    root = empty("stretcher", loc)
+    root.rotation_euler = (0, 0, rot_z)
+    box((0.62, 1.95, 0.1), (0, 0, 0.78), (0.95, 0.95, 0.93), root, bevel=0.03)
+    box((0.66, 2.0, 0.05), (0, 0, 0.7), (0.65, 0.65, 0.68), root, bevel=0.01, metal=0.6)
+    box((0.45, 0.3, 0.1), (0, 0.75, 0.86), (1, 1, 1), root, bevel=0.04)
+    for y in (-0.8, 0.8):
+        for x in (-0.28, 0.28):
+            cyl(0.02, 0.6, (x, y, 0.38), (0.65, 0.65, 0.68), root, metal=0.6)
+            ball(0.06, (x, y, 0.06), (0.1, 0.1, 0.1), root)
+    box((0.66, 0.06, 0.06), (0, 0.4, 0.86), (0.95, 0.5, 0.1), root, bevel=0)               # orange strap
+    return root
+
+
+def giant_cake(loc, s=1.0, label="90"):
+    root = empty("gcake", loc)
+    for k, (r, h, c) in enumerate(((0.75, 0.45, (0.98, 0.85, 0.9)), (0.55, 0.4, (0.98, 0.96, 0.92)),
+                                   (0.35, 0.35, (0.98, 0.85, 0.9)))):
+        z = sum((0.45, 0.4, 0.35)[:k])
+        cyl(r * s, h * s, (0, 0, (z + h / 2) * s), c, root)
+        torus(r * s, 0.04 * s, (0, 0, (z + h) * s), (0.98, 0.98, 0.98), root)
+        for j in range(10):
+            a = j / 10 * math.tau
+            ball(0.04 * s, (math.cos(a) * r * s, math.sin(a) * r * s, (z + h * 0.5) * s),
+                 ((0.9, 0.2, 0.3), (0.3, 0.6, 0.95), (1, 0.85, 0.2))[j % 3], root)
+    top = 1.2 * s
+    t = text(label, (0, -0.36 * s, top - 0.2 * s), (0.85, 0.15, 0.3), size=0.22 * s, parent=root, extrude=0.02)
+    t.location = (0, -0.36 * s, top - 0.2 * s)
+    for j in range(7):
+        a = j / 7 * math.tau
+        cyl(0.012 * s, 0.14 * s, (math.cos(a) * 0.2 * s, math.sin(a) * 0.2 * s, top + 0.07 * s), (0.4, 0.7, 1.0), root)
+        ball(0.02 * s, (math.cos(a) * 0.2 * s, math.sin(a) * 0.2 * s, top + 0.16 * s), (1, 0.7, 0.2), root, emit=4.0)
+    return root
+
+
+def cake_explode(loc, f0, n=26, seed=5, spread=1.6):
+    """Frosting chunks blasting out of a cake at f0."""
+    r = random.Random(seed)
+    for k in range(n):
+        c = ((0.98, 0.85, 0.9), (0.98, 0.96, 0.92), (0.9, 0.2, 0.3))[k % 3]
+        b = ball(r.uniform(0.05, 0.12), loc, c, seg=10)
+        p1 = Vector(loc) + Vector((r.uniform(-1, 1), r.uniform(-1, 0.6), r.uniform(-0.2, 0.3))) * spread
+        p1.z = max(0.05, p1.z)
+        key(b, 1, scale=0.001)
+        key(b, f0 - 1, scale=0.001)
+        key(b, f0, scale=1.0)
+        fly(b, f0, f0 + 12, loc, p1, arc=spread * 0.5, spin=(0, 0, 0))
+
+
+def ramp_exterior(sign="SUNNY ACRES\nRETIREMENT HOME"):
+    """Outside the care home: door at (0, 3.0), a long ramp from (0, 2.4, 1.0) down toward -Y to (0, -3.6, 0).
+    Returns dict(top, bottom, slope) where slope is the ramp angle in radians."""
+    reset_scene(sky=(0.55, 0.7, 0.95), sky_strength=0.8, sun_energy=2.2)
+    ground((0.35, 0.6, 0.3), size=40)
+    box((12, 3, 6), (0, 4.6, 3), (0.85, 0.8, 0.68), bevel=0.02)
+    box((1.4, 0.1, 2.3), (0, 3.1, 2.15), (0.45, 0.3, 0.2), bevel=0.01)
+    t = text(sign, (0, 3.05, 4.4), (0.25, 0.4, 0.6), size=0.32, extrude=0.03)
+    del t
+    box((2.4, 1.6, 1.0), (0, 2.3, 0.5), (0.72, 0.72, 0.7), bevel=0.01)                     # landing
+    top, bottom = Vector((0, 1.5, 1.0)), Vector((0, -4.5, 0.0))
+    L = (top - bottom).length
+    slope = math.atan2(1.0, 6.0)
+    mid = (top + bottom) / 2
+    box((1.3, L, 0.08), (0, mid.y, mid.z - 0.04), (0.72, 0.72, 0.7), rot=(-slope, 0, 0), bevel=0.01)
+    for x in (-0.68, 0.68):
+        box((0.05, L, 0.05), (x, mid.y, mid.z + 0.85), (0.8, 0.8, 0.82), rot=(-slope, 0, 0), metal=0.7, bevel=0)
+        for k in range(6):
+            y = top.y - (k + 0.5) / 6 * (top.y - bottom.y)
+            z = 1.0 * (y - bottom.y) / (top.y - bottom.y)
+            cyl(0.025, 0.85, (x, y, z + 0.42), (0.8, 0.8, 0.82), metal=0.7)
+    return dict(top=top, bottom=bottom, slope=slope)
