@@ -452,6 +452,19 @@ def main():
         print(f"master: {stats['input_i']} LUFS, true peak {stats['input_tp']} dBTP")
         audio = mastered
     final = os.path.join(out, "final.mp4")
+    # Too many drawtext filters in one ffmpeg run use up the memory at HD sizes (the process
+    # gets killed). Burn the captions in lossless passes of at most 30 filters, then finish
+    # with the last batch.
+    parts = vf.split(",drawtext=")
+    parts = [parts[0]] + ["drawtext=" + p for p in parts[1:]]
+    batches = [",".join(parts[i:i + 30]) for i in range(0, len(parts), 30)]
+    src = silent
+    for bi, batch in enumerate(batches[:-1]):
+        tmp = os.path.join(work, f"cap_pass{bi}.mp4")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-vf", batch, "-c:v", "libx264",
+                        "-preset", "ultrafast", "-qp", "0", "-pix_fmt", "yuv420p", tmp], check=True)
+        src = tmp
+    silent, vf = src, batches[-1]
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", silent, "-i", audio, "-vf", vf,
                     "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p",
                     "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2", "-shortest", final], check=True)
