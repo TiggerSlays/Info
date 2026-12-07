@@ -5002,3 +5002,238 @@ def ramp_exterior(sign="SUNNY ACRES\nRETIREMENT HOME"):
             z = 1.0 * (y - bottom.y) / (top.y - bottom.y)
             cyl(0.025, 0.85, (x, y, z + 0.42), (0.8, 0.8, 0.82), metal=0.7)
     return dict(top=top, bottom=bottom, slope=slope)
+
+
+# ---------------------------------------------------------------- episode 21 (sperm donor)
+FF_RED = (0.85, 0.12, 0.1)
+FF_YEL = (1.0, 0.78, 0.1)
+
+
+def visor(p, color=FF_RED):
+    root = empty("visor", (0, 0, 0.24), p.head)
+    torus(0.17, 0.02, (0, 0, 0), color, root)
+    box((0.22, 0.13, 0.012), (0, -0.2, -0.01), color, root, rot=(math.radians(-10), 0, 0), bevel=0.01)
+    return root
+
+
+def menu_board(loc, items, w=2.6, h=0.9, rot_z=0.0):
+    """Fast-food menu board (faces -Y): rows of (name, price) in two columns."""
+    root = empty("menu", loc)
+    root.rotation_euler = (0, 0, rot_z)
+    box((w, 0.05, h), (0, 0, 0), (0.08, 0.08, 0.1), root, bevel=0.01)
+    box((w - 0.08, 0.01, h - 0.08), (0, -0.03, 0), (0.12, 0.1, 0.1), root, bevel=0, emit=0.3)
+    per_col = (len(items) + 1) // 2
+    for k, (name, price) in enumerate(items):
+        col, row = k // per_col, k % per_col
+        x0 = -w / 2 + 0.12 + col * w / 2
+        z = h / 2 - 0.16 - row * (h - 0.2) / per_col
+        t = text(name, (x0, -0.04, z), FF_YEL, size=0.075, parent=root, extrude=0.0)
+        t.location = (x0, -0.04, z)
+        t.data.align_x = "LEFT"
+        t.data.materials[0] = mat(FF_YEL, emit=1.5)
+        p = text(price, (x0 + w / 2 - 0.3, -0.04, z), (1, 1, 1), size=0.075, parent=root, extrude=0.0)
+        p.location = (x0 + w / 2 - 0.3, -0.04, z)
+        p.data.materials[0] = mat((1, 1, 1), emit=1.5)
+    return root
+
+
+def mini_portrait(parent, loc, hair=(0.25, 0.15, 0.08), shirt=(0.95, 0.65, 0.15), s=1.0):
+    """A tiny framed photo of 'you' (faces -Y)."""
+    root = empty("portrait", loc, parent)
+    root.scale = (s, s, s)
+    box((0.3, 0.03, 0.38), (0, 0, 0), (0.85, 0.7, 0.2), root, bevel=0.01, metal=0.6, rough=0.3)
+    box((0.25, 0.01, 0.3), (0, -0.016, 0.02), (0.75, 0.85, 0.95), root, bevel=0)
+    ball(0.06, (0, -0.03, 0.07), SKIN, root)
+    ball(0.062, (0, -0.025, 0.1), hair, root, scale=(1, 1, 0.6))
+    box((0.16, 0.02, 0.08), (0, -0.025, -0.06), shirt, root, bevel=0.02)
+    t = text("EMPLOYEE\nOF THE MONTH", (0, -0.03, -0.155), (0.1, 0.1, 0.1), size=0.022, parent=root, extrude=0.0)
+    t.location = (0, -0.03, -0.155)
+    return root
+
+
+def clinic_front(sign="SEED & GO"):
+    """A donation clinic that looks exactly like a burger joint. Front faces -Y at y=1.5. Returns root."""
+    root = empty("clinic", (0, 0, 0))
+    box((6, 4, 3.0), (0, 3.5, 1.5), (0.95, 0.92, 0.85), root, bevel=0.02)
+    box((6.1, 4.1, 0.5), (0, 3.5, 3.1), FF_RED, root, bevel=0.02)
+    for x in (-1.8, 1.8):
+        box((1.6, 0.05, 1.5), (x, 1.47, 1.3), (0.6, 0.75, 0.85), root, bevel=0, rough=0.1)
+    box((1.1, 0.05, 2.1), (0, 1.47, 1.05), (0.5, 0.65, 0.75), root, bevel=0, rough=0.1)
+    box((3.6, 0.3, 1.0), (0, 2.2, 3.85), FF_YEL, root, bevel=0.04)
+    t = text(sign, (0, 2.03, 3.75), FF_RED, size=0.55, parent=root, extrude=0.04)
+    t.location = (0, 2.03, 3.75)
+    for k in range(3):                                            # stripy awning
+        box((6.0 / 3 - 0.02, 0.6, 0.06), (-2 + k * 2, 1.2, 2.4), FF_RED if k % 2 == 0 else (0.98, 0.98, 0.95),
+            root, rot=(math.radians(-18), 0, 0), bevel=0)
+    pole = cyl(0.06, 3.2, (3.8, 0.2, 1.6), (0.6, 0.6, 0.62), root, metal=0.6)
+    del pole
+    box((1.6, 0.15, 0.8), (3.8, 0.2, 3.3), FF_YEL, root, bevel=0.03)
+    t2 = text("DRIVE-THRU\nOPEN 24/7", (3.8, 0.11, 3.3), FF_RED, size=0.17, parent=root, extrude=0.0)
+    t2.location = (3.8, 0.11, 3.3)
+    box((1.2, 0.04, 0.6), (-1.8, 1.43, 2.25), (1, 1, 1), root, bevel=0)
+    t3 = text("NOW HIRING\nDONORS", (-1.8, 1.4, 2.25), FF_RED, size=0.12, parent=root, extrude=0.0)
+    t3.location = (-1.8, 1.4, 2.25)
+    return root
+
+
+def clinic_inside():
+    """Counter at y=1.0 (top 1.05), menu board above at y=2.4, receptionist spot (0, 1.5). Portrait wall on x=-2.4."""
+    reset_scene(sky=(0.6, 0.55, 0.5), sky_strength=0.4, sun_energy=0.3)
+    fl = box((8, 8, 0.1), (0, 0, -0.05), (0.8, 0.8, 0.8), bevel=0)
+    fl.data.materials[0] = checker_mat((0.9, 0.9, 0.88), (0.75, 0.15, 0.12), scale=6.0, rough=0.35)
+    _wall("x", 2.7, (-2.5, 2.5), 3.0, color=(0.98, 0.92, 0.75))
+    _wall("y", -2.5, (-3.0, 2.7), 3.0, color=(0.98, 0.92, 0.75))
+    _wall("y", 2.5, (-3.0, 2.7), 3.0, color=(0.98, 0.92, 0.75))
+    box((3.4, 0.6, 1.05), (0, 1.0, 0.525), FF_RED, bevel=0.02)
+    box((3.5, 0.7, 0.05), (0, 1.0, 1.07), (0.9, 0.9, 0.92), bevel=0.01, metal=0.4)
+    box((0.35, 0.3, 0.35), (1.2, 1.0, 1.27), (0.15, 0.15, 0.17), bevel=0.02)                 # register
+    box((0.3, 0.02, 0.18), (1.2, 0.84, 1.36), (0.2, 0.6, 0.3), bevel=0, emit=1.0)
+    menu_board((0, 2.6, 2.3), [("THE USUAL", "$50"), ("DOUBLE DEPOSIT", "$90"), ("SUPER SIZE", "$120"),
+                               ("COMBO + MAGAZINE", "$65"), ("TO GO", "N/A"), ("REFILLS", "FREE")])
+    for k in range(6):
+        mini_portrait(None, (-2.42, 1.6 - k * 0.55, 1.75), s=1.0).rotation_euler = (0, 0, math.radians(90))
+    box((0.04, 3.4, 0.3), (-2.42, -0.0, 2.3), FF_YEL, bevel=0)
+    t = text("WALL OF FAME", (-2.38, 0.0, 2.25), FF_RED, size=0.14, rot=(math.pi / 2, 0, math.radians(90)),
+             extrude=0.0)
+    del t
+    box((8, 8, 0.1), (0, 0, 3.05), (0.95, 0.95, 0.92), bevel=0)
+    _glow_light("ff_main", (0, 0.0, 2.8), (1.0, 0.95, 0.85), 220, radius=1.2)
+    _glow_light("ff_fill", (0, -3.0, 1.8), (1.0, 0.95, 0.9), 90, radius=1.5)
+
+
+def loyalty_card(loc, n=10, rot=(math.pi / 2, 0, 0), s=1.0, title="DONOR REWARDS", foot="10th VISIT: FREE MAGAZINE"):
+    """A big loyalty punch card. Returns the list of stamp objects (hidden: key their scale to pop them in)."""
+    root = empty("lcard", loc)
+    root.rotation_euler = rot
+    root.scale = (s, s, s)
+    box((1.0, 0.6, 0.01), (0, 0, 0), (0.98, 0.95, 0.85), root, bevel=0.0)
+    box((1.0, 0.14, 0.012), (0, 0.23, 0.001), FF_RED, root, bevel=0)
+    t = text(title, (0, 0.21, 0.008), FF_YEL, size=0.08, parent=root, rot=(0, 0, 0), extrude=0.0)
+    t.location = (0, 0.21, 0.008)
+    f = text(foot, (0, -0.25, 0.008), (0.3, 0.3, 0.3), size=0.035, parent=root, rot=(0, 0, 0), extrude=0.0)
+    f.location = (0, -0.25, 0.008)
+    stamps = []
+    for k in range(n):
+        x = -0.38 + (k % 5) * 0.19
+        y = 0.04 - (k // 5) * 0.18
+        torus(0.06, 0.006, (x, y, 0.006), (0.6, 0.6, 0.6), root)
+        st = cyl(0.055, 0.004, (x, y, 0.009), FF_RED, root)
+        stamps.append(st)
+        key(st, 1, scale=0.001)
+    return stamps
+
+
+def year_calendar(loc, f0, f1, y0=2026, y1=2046, rot_z=0.0):
+    """A wall calendar whose year flips from y0 to y1 between f0 and f1; torn pages flutter away."""
+    root = empty("ycal", loc)
+    root.rotation_euler = (0, 0, rot_z)
+    box((0.6, 0.03, 0.7), (0, 0, 0), (0.98, 0.98, 0.97), root, bevel=0.01)
+    box((0.6, 0.035, 0.14), (0, 0, 0.28), FF_RED, root, bevel=0.01)
+    years = list(range(y0, y1 + 1))
+    for k, y in enumerate(years):
+        t = text(str(y), (0, -0.025, -0.05), (0.1, 0.1, 0.12), size=0.17, parent=root, extrude=0.0)
+        t.location = (0, -0.025, -0.05)
+        fa = f0 + int(k * (f1 - f0) / max(1, len(years) - 1))
+        fb = f0 + int((k + 1) * (f1 - f0) / max(1, len(years) - 1))
+        t.hide_render = True
+        t.keyframe_insert("hide_render", frame=1)
+        if k > 0:
+            t.keyframe_insert("hide_render", frame=fa - 1)
+        t.hide_render = False
+        t.keyframe_insert("hide_render", frame=fa if k > 0 else 1)
+        if k < len(years) - 1:
+            t.keyframe_insert("hide_render", frame=fb - 1)
+            t.hide_render = True
+            t.keyframe_insert("hide_render", frame=fb)
+            pg = box((0.55, 0.005, 0.5), (0, -0.03, -0.08), (0.97, 0.97, 0.95), bevel=0)
+            wp = Vector(loc) + Vector((0, -0.03, -0.08))
+            key(pg, 1, scale=0.001)
+            key(pg, fb - 1, scale=0.001, loc=wp)
+            key(pg, fb, scale=1.0)
+            fly(pg, fb, fb + 14, wp, wp + Vector((random.uniform(-1.5, 1.5), -1.2, random.uniform(-0.8, 0.6))),
+                arc=0.4, spin=(200, 300, 100))
+            key(pg, fb + 15, scale=0.001)
+    return root
+
+
+def mini_clone(loc, rot_z=0.0, shirt=(0.95, 0.65, 0.15), pants=(0.35, 0.25, 0.18), hair=(0.25, 0.15, 0.08),
+               s=1.0, seed=0):
+    """A cheap background person (5 meshes) that bobs about."""
+    root = empty("mclone", loc)
+    root.rotation_euler = (0, 0, rot_z)
+    root.scale = (s, s, s)
+    for x in (-0.1, 0.1):
+        box((0.14, 0.16, 0.9), (x, 0, 0.45), pants, root, bevel=0.03)
+    box((0.46, 0.26, 0.62), (0, 0, 1.25), shirt, root, bevel=0.06)
+    ball(0.17, (0, 0, 1.8), SKIN, root)
+    ball(0.175, (0, 0.025, 1.86), hair, root, scale=(1.03, 1.02, 0.82))
+    for side in (-1, 1):
+        ball(0.03, (side * 0.06, -0.16, 1.82), (0.05, 0.05, 0.05), root)
+    return root
+
+
+def family_tree(scr, f0, f1, crash_f, w=0.29, h=0.18):
+    """A family-tree app on a screen: nodes multiply until the machine blue-screens at crash_f."""
+    r = random.Random(7)
+    rows = 6
+    for row in range(rows):
+        cnt = 2 ** row
+        for k in range(min(cnt, 40)):
+            x = -w / 2 + (k + 0.5) * w / min(cnt, 40)
+            z = h / 2 - 0.02 - row * (h - 0.03) / rows
+            b = box((min(0.03, w / min(cnt, 40) * 0.8), 0.001, 0.012), (x, -0.0025, z), (0.3, 0.55, 0.9), scr,
+                    bevel=0)
+            fa = f0 + int(row * (f1 - f0) / rows) + r.randint(0, 3)
+            key(b, 1, scale=0.001)
+            key(b, fa - 1, scale=0.001)
+            key(b, fa, scale=1.0)
+    blue = box((w + 0.01, 0.001, h + 0.01), (0, -0.004, 0), (0.1, 0.3, 0.8), scr, bevel=0)
+    blue.data.materials[0] = mat((0.1, 0.3, 0.85), emit=1.5)
+    t = text(":(\nTOO MANY\nCHILDREN", (0, -0.005, 0.0), (1, 1, 1), size=0.028, parent=scr, extrude=0.0)
+    t.location = (0, -0.005, 0.02)
+    t.data.materials[0] = mat((1, 1, 1), emit=1.5)
+    for o in (blue, t):
+        hide_until(o, crash_f, show=True)
+
+
+def stress_age(p, frames_colors, hunch=None):
+    """Grey a Person's hair over time: frames_colors = [(frame, rgb), ...]. hunch = [(frame, torso_deg)]."""
+    hair = None
+    for o in p.head.children:
+        if o.type == "MESH" and abs(o.location.z - 0.185) < 1e-3:
+            hair = o
+    targets = [o for o in [hair] + list(p.brows) if o is not None]
+    for o in targets:
+        m = bpy.data.materials.new("agehair")
+        m.use_nodes = True
+        bsdf = m.node_tree.nodes["Principled BSDF"]
+        bsdf.inputs["Roughness"].default_value = 0.8
+        for f, c in frames_colors:
+            bsdf.inputs["Base Color"].default_value = (*c, 1)
+            bsdf.inputs["Base Color"].keyframe_insert("default_value", frame=f)
+        o.data.materials[0] = m
+
+
+def beach_set():
+    reset_scene(sky=(0.35, 0.65, 1.0), sky_strength=0.9, sun_energy=2.8)
+    ground((0.93, 0.83, 0.6), size=60)
+    sea = box((80, 40, 0.05), (0, 24, 0.02), (0.1, 0.45, 0.7), bevel=0, rough=0.1)
+    del sea
+    for (x, y) in ((-1.6, 2.0), (2.2, 3.0)):
+        cyl(0.1, 3.2, (x, y, 1.6), (0.55, 0.38, 0.2), rot=(0, 0.12, 0))
+        for k in range(6):
+            a = k / 6 * math.tau
+            box((1.2, 0.3, 0.04), (x + 0.2 + math.cos(a) * 0.5, y + math.sin(a) * 0.5, 3.15), (0.2, 0.6, 0.25),
+                rot=(0.3 * math.sin(a), -0.3 * math.cos(a), a), bevel=0)
+
+
+def beach_chair(loc, rot_z=0.0, color=(0.95, 0.35, 0.3)):
+    """Low deck chair, seat at 0.35, facing -Y."""
+    root = empty("bchair", loc)
+    root.rotation_euler = (0, 0, rot_z)
+    box((0.55, 0.5, 0.04), (0, 0, 0.32), color, root, bevel=0.01)
+    box((0.55, 0.05, 0.7), (0, 0.32, 0.6), color, root, rot=(math.radians(-30), 0, 0), bevel=0.01)
+    for x in (-0.27, 0.27):
+        cyl(0.02, 0.6, (x, 0, 0.2), (0.85, 0.85, 0.85), root, rot=(math.radians(50), 0, 0), metal=0.5)
+        cyl(0.02, 0.6, (x, 0, 0.2), (0.85, 0.85, 0.85), root, rot=(math.radians(-50), 0, 0), metal=0.5)
+    return root
