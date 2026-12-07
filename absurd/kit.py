@@ -4243,3 +4243,450 @@ def window_wall(loc, w=1.6, h=1.55, sill=0.7, wall=(0.62, 0.6, 0.78), night=(0.0
         r = random.Random(k)
         ball(0.012, (x + r.uniform(-1.5, 1.5), y + 2.5, sill + r.uniform(0.3, 2.0)), (1, 1, 0.9), emit=6, seg=8)
     box((10, 3, 0.1), (x, y + 1.6, -0.05), (0.1, 0.16, 0.09), bevel=0)                           # dark lawn
+
+
+# ---------------------------------------------------------------- batch 19-22 (user scripts): shared signature + props
+STAMP_RED = (0.92, 0.06, 0.05)
+WHITE_COAT = (0.97, 0.97, 0.97)
+SCRUB = (0.35, 0.68, 0.7)
+ORANGE_APRON = (0.98, 0.45, 0.05)
+
+
+def dumbass_stamp(cam, frame, hold=None, lines="CERTIFIED\nDUMBASS", y=0.08, color=STAMP_RED):
+    """The giant red CERTIFIED DUMBASS stamp slamming onto the screen (glued to the camera). Scales with the lens."""
+    D = 0.25  # in front of anything the snap zoom brings close (dist ~0.6)
+    k = cam.data.lens / 28.0 / D
+    root = empty("stamp", (0, y / k, -D), cam)
+    root.rotation_euler = (0, 0, math.radians(-9))
+    m = mat(color, emit=0.45)
+    t = text(lines, (0, 0, 0), color, size=0.115 / k, rot=(0, 0, 0), extrude=0.0)
+    t.data.materials[0] = m
+    t.parent = root
+    t.data.space_line = 0.85
+    w, h, th = 0.66 / k, 0.33 / k, 0.016 / k
+    for (sx, sz, x, z) in ((w, th, 0, h / 2), (w, th, 0, -h / 2), (th, h, -w / 2, 0), (th, h, w / 2, 0)):
+        b = box((sx, sz, 0.001), (x, z, 0), color, root, bevel=0)
+        b.data.materials[0] = m
+    key(root, 1, scale=0.001)
+    key(root, frame - 1, scale=0.001)
+    key(root, frame, scale=2.6)
+    key(root, frame + 2, scale=0.92)
+    key(root, frame + 4, scale=1.0)
+    if hold is not None:
+        key(root, hold, scale=1.0)
+        key(root, hold + 3, scale=0.001)
+    return root
+
+
+def signature(cam, tgt, p, frame, hold=None, dist=0.62):
+    """The whole signature beat on Person p: dumb face + snap zoom + stamp."""
+    from_ = dumb_face(p, frame)
+    dumbass_zoom(cam, tgt, p.head, frame, dist=dist)
+    dumbass_stamp(cam, frame + 2, hold=hold)
+    return from_
+
+
+def censor_bar(parent, loc, w=0.32, h=0.1, rot=(0, 0, 0), label="CENSORED"):
+    """A black censor bar with white text, facing -Y in parent space."""
+    root = empty("censor_bar", loc, parent)
+    root.rotation_euler = rot
+    box((w, 0.01, h), (0, 0, 0), (0.02, 0.02, 0.02), root, bevel=0)
+    t = text(label, (0, -0.007, 0), (1, 1, 1), size=h * 0.45, parent=root, extrude=0.0)
+    t.location = (0, -0.007, 0)
+    return root
+
+
+def vibrate(obj, f0, f1, amt=0.03, base=None, rot_amt=0.05, seed=5):
+    """Shake an object uncontrollably every frame (loc + a little rotation)."""
+    r = random.Random(seed)
+    b = Vector(base) if base is not None else obj.location.copy()
+    r0 = obj.rotation_euler.copy()
+    for f in range(f0, f1 + 1):
+        key(obj, f, loc=b + Vector((r.uniform(-amt, amt), r.uniform(-amt, amt), r.uniform(-amt, amt) * 0.6)),
+            rot=(r0.x + r.uniform(-rot_amt, rot_amt), r0.y + r.uniform(-rot_amt, rot_amt), r0.z + r.uniform(-rot_amt, rot_amt)))
+    key(obj, f1 + 1, loc=b, rot=tuple(r0))
+
+
+def black_cut(cam, frame):
+    """Hard cut to black at `frame`: a black card in front of the lens."""
+    c = box((3, 0.01, 3), (0, 0, -0.12), (0, 0, 0), cam, rot=(math.pi / 2, 0, 0), bevel=0)
+    c.data.materials[0] = mat((0, 0, 0), rough=1.0)
+    hide_until(c, frame)
+    return c
+
+
+def heart_shape(parent=None, loc=(0, 0, 0), s=1.0, color=(0.9, 0.08, 0.12), emit=0.0):
+    """A cartoon heart facing -Y (two lobes + a point)."""
+    root = empty("heart", loc, parent)
+    root.scale = (s, s, s)
+    for sx in (-1, 1):
+        ball(0.1, (sx * 0.075, 0, 0.05), color, root, emit=emit)
+    cone(0.155, 0.0, 0.2, (0, 0, -0.07), color, root, rot=(math.pi, 0, 0), emit=emit)
+    return root
+
+
+def phone_prop(parent=None, loc=(0, 0, 0), rot=(0, 0, 0), screen=(0.3, 0.6, 0.95)):
+    root = empty("phone", loc, parent)
+    root.rotation_euler = rot
+    box((0.075, 0.012, 0.15), (0, 0, 0), (0.08, 0.08, 0.09), root, bevel=0.006)
+    box((0.066, 0.002, 0.135), (0, -0.007, 0), screen, root, bevel=0, emit=1.2)
+    return root
+
+
+def power_drill(parent=None, loc=(0, 0, 0), rot=(0, 0, 0)):
+    """Bit points along local -Y. Returns (root, bit) - spin the bit about Y."""
+    root = empty("drill", loc, parent)
+    root.rotation_euler = rot
+    yel, blk = (0.95, 0.75, 0.1), (0.1, 0.1, 0.1)
+    box((0.07, 0.22, 0.09), (0, 0, 0), yel, root, bevel=0.02)
+    box((0.06, 0.07, 0.17), (0, 0.05, -0.11), blk, root, bevel=0.015)
+    box((0.08, 0.1, 0.06), (0, 0.06, -0.21), yel, root, bevel=0.01)                               # battery
+    cyl(0.03, 0.05, (0, -0.13, 0), blk, root, rot=(math.pi / 2, 0, 0))
+    bit = empty("bit", (0, -0.16, 0), root)
+    cyl(0.008, 0.12, (0, -0.06, 0), (0.75, 0.75, 0.78), bit, rot=(math.pi / 2, 0, 0), metal=0.8, verts=6)
+    for k in range(4):
+        box((0.02, 0.012, 0.004), (0, -0.02 - k * 0.025, 0), (0.6, 0.6, 0.62), bit, rot=(0, k * 0.8, 0), bevel=0)
+    return root, bit
+
+
+def spin(obj, f0, f1, axis=1, turns_per_frame=0.6):
+    for f in range(f0, f1 + 1, 2):
+        r = [0, 0, 0]
+        r[axis] = (f - f0) * turns_per_frame
+        key(obj, f, rot=tuple(r))
+
+
+def apron(p, color=ORANGE_APRON):
+    """A plain hardware-store apron (no logo) over a Person's torso."""
+    box((0.4, 0.02, 0.62), (0, -0.14, 0.27), color, p.torso, bevel=0.02)
+    box((0.12, 0.02, 0.06), (0.1, -0.155, 0.4), (0.97, 0.97, 0.97), p.torso, bevel=0.005)          # name tag
+    for sx in (-1, 1):
+        box((0.04, 0.27, 0.025), (sx * 0.12, 0, 0.6), color, p.torso, bevel=0.005)
+
+
+def white_coat(p, color=WHITE_COAT, stethoscope=True):
+    for o in p.torso.children:
+        if o.type == "MESH" and o.dimensions.z > 0.5:
+            o.data.materials[0] = mat(color)
+    box((0.48, 0.27, 0.35), (0, 0, -0.12), color, p.torso, bevel=0.06)                             # coat tails
+    for tag in "RL":
+        for o in p.joints["shoulder" + tag].children:
+            if o.type == "MESH":
+                o.data.materials[0] = mat(color)
+    if stethoscope:
+        torus(0.1, 0.012, (0, -0.1, 0.52), (0.15, 0.15, 0.18), p.torso, rot=(math.radians(70), 0, 0))
+        cyl(0.025, 0.02, (0.05, -0.15, 0.36), (0.75, 0.75, 0.78), p.torso, rot=(math.pi / 2, 0, 0), metal=0.8)
+
+
+def doctor(loc, rot_z=0.0, name="doc", scrubs=False, seed=0, **kw):
+    r = random.Random(seed)
+    hair = r.choice([(0.2, 0.12, 0.06), (0.1, 0.08, 0.06), (0.7, 0.55, 0.3), (0.55, 0.55, 0.55)])
+    p = Person(name, shirt=SCRUB if scrubs else WHITE_COAT, pants=SCRUB, hair=hair, loc=loc, **kw)
+    p.root.rotation_euler = (0, 0, rot_z)
+    if not scrubs:
+        white_coat(p)
+    else:
+        ball(0.18, (0, 0.02, 0.2), SCRUB, p.head, scale=(1.02, 1.02, 0.6))                          # scrub cap
+        box((0.2, 0.03, 0.12), (0, -0.17, 0.06), (0.75, 0.88, 0.95), p.head, bevel=0.02)            # mask
+    return p
+
+
+def paramedic(loc, rot_z=0.0, name="medic"):
+    navy = (0.1, 0.16, 0.32)
+    p = Person(name, shirt=navy, pants=navy, hair=(0.15, 0.1, 0.06), loc=loc)
+    p.root.rotation_euler = (0, 0, rot_z)
+    box((0.3, 0.02, 0.07), (0, -0.135, 0.42), (0.95, 0.85, 0.15), p.torso, bevel=0.005, emit=0.4)   # reflective
+    box((0.08, 0.02, 0.08), (0.12, -0.135, 0.5), (0.95, 0.95, 0.95), p.torso, bevel=0.005)
+    for (sx, sz) in ((0.05, 0.016), (0.016, 0.05)):
+        box((sx, 0.005, sz), (0.12, -0.147, 0.5), (0.85, 0.1, 0.1), p.torso, bevel=0)               # red cross
+    return p
+
+
+def medic_bag(parent=None, loc=(0, 0, 0)):
+    root = empty("medbag", loc, parent)
+    box((0.36, 0.2, 0.22), (0, 0, 0), (0.85, 0.12, 0.1), root, bevel=0.03)
+    box((0.1, 0.205, 0.03), (0, 0, 0), (1, 1, 1), root, bevel=0)
+    box((0.03, 0.205, 0.1), (0, 0, 0), (1, 1, 1), root, bevel=0)
+    torus(0.06, 0.01, (0, 0, 0.13), (0.1, 0.1, 0.1), root, rot=(0, math.pi / 2, 0))
+    return root
+
+
+def caution_tape(p0, p1, z=0.95, parent=None):
+    """A yellow CAUTION tape strip between two points (on the floor plane, at height z)."""
+    p0, p1 = Vector((p0[0], p0[1], z)), Vector((p1[0], p1[1], z))
+    mid, d = (p0 + p1) / 2, p1 - p0
+    ang = math.atan2(d.y, d.x)
+    root = empty("tape", mid, parent)
+    root.rotation_euler = (0, 0, ang)
+    box((d.length, 0.004, 0.07), (0, 0, 0), (0.98, 0.85, 0.05), root, bevel=0)
+    n = max(1, int(d.length / 0.55))
+    for k in range(n):
+        x = -d.length / 2 + (k + 0.5) * d.length / n
+        for sy in (-1, 1):
+            t = text("CAUTION", (x, sy * 0.004, 0), (0.05, 0.05, 0.05), size=0.04, parent=root, extrude=0.0,
+                     rot=(math.pi / 2, 0, 0 if sy < 0 else math.pi))
+            t.location = (x, sy * 0.0045, 0)
+    return root
+
+
+def hard_hat(parent, loc=(0, 0.01, 0.24), color=(0.98, 0.8, 0.05)):
+    root = empty("hardhat", loc, parent)
+    ball(0.19, (0, 0, 0), color, root, scale=(1, 1.05, 0.7))
+    cyl(0.23, 0.015, (0, -0.02, -0.04), color, root)
+    return root
+
+
+def hospital_room(monitor=True):
+    """Clean, too-bright hospital room. Bed at (0, 1.6) (head at +Y). Returns dict(bed, monitor_screen)."""
+    reset_scene(sky=(0.9, 0.93, 0.95), sky_strength=0.25, sun_energy=0.15)
+    fl = box((14, 14, 0.2), (0, 0, -0.1), (0.85, 0.87, 0.85), bevel=0)
+    fl.data.materials[0] = checker_mat((0.86, 0.88, 0.86), (0.78, 0.82, 0.8), scale=4.0, rough=0.35)
+    box((14, 0.2, 6), (0, 3.4, 3), (0.72, 0.86, 0.84), bevel=0)
+    box((0.2, 14, 6), (-3.6, 0, 3), (0.78, 0.9, 0.88), bevel=0)
+    box((0.2, 14, 6), (3.6, 0, 3), (0.78, 0.9, 0.88), bevel=0)
+    root = empty("hbed", (0, 1.6, 0))
+    box((1.0, 2.1, 0.12), (0, 0, 0.62), (0.75, 0.75, 0.78), root, bevel=0.02, metal=0.5)
+    box((0.95, 2.05, 0.16), (0, 0, 0.76), (0.98, 0.98, 0.98), root, bevel=0.05)
+    box((1.0, 0.06, 0.6), (0, 1.07, 0.95), (0.75, 0.75, 0.78), root, bevel=0.02, metal=0.5)
+    box((0.6, 0.35, 0.14), (0, 0.78, 0.9), (1, 1, 1), root, bevel=0.06)
+    for x in (-0.45, 0.45):
+        for y in (-0.95, 0.95):
+            cyl(0.03, 0.6, (x, y, 0.3), (0.6, 0.6, 0.62), root, metal=0.6)
+    out = dict(bed=root)
+    if monitor:
+        mon = empty("monitor", (0.95, 2.6, 1.55))
+        box((0.55, 0.12, 0.4), (0, 0, 0), (0.15, 0.15, 0.17), mon, bevel=0.02)
+        scr = box((0.48, 0.01, 0.32), (0, -0.065, 0), (0.02, 0.05, 0.03), mon, bevel=0, emit=0.6)
+        cyl(0.025, 1.0, (0, 0.05, -0.7), (0.6, 0.6, 0.62), mon, metal=0.6)
+        out["monitor"], out["monitor_screen"] = mon, scr
+    cyl(0.015, 1.8, (-0.85, 2.3, 0.9), (0.7, 0.7, 0.72), metal=0.7)                               # IV stand
+    box((0.15, 0.05, 0.25), (-0.85, 2.3, 1.7), (0.85, 0.92, 1.0), bevel=0.03, rough=0.1)
+    box((1.2, 0.6, 0.05), (0, 0.5, 3.0), (1, 1, 0.97), emit=0.8, bevel=0)                           # ceiling panel
+    _glow_light("hosp_main", (0, 0.5, 2.8), (1.0, 1.0, 0.97), 170, radius=1.5)
+    _glow_light("hosp_fill", (0, -3.0, 1.8), (0.95, 0.97, 1.0), 70, radius=2.0)
+    _glow_light("hosp_fill2", (0, 3.1, 2.0), (0.95, 0.97, 1.0), 60, radius=1.5)
+    return out
+
+
+def ecg_line(scr, f0, f1, mode="beat", color=(0.2, 1.0, 0.3), period=18, n=12):
+    """A scrolling heart-monitor trace on a screen (screen-local x across, z up, faces -Y)."""
+    root = empty("ecg", (0, -0.006, 0), scr)
+    m = mat(color, emit=4.0)
+    segs = []
+    w = 0.44
+    for k in range(n):
+        o = box((w / n, 0.002, 0.008), (-w / 2 + (k + 0.5) * w / n, 0, 0), color, root, bevel=0)
+        o.data.materials[0] = m
+        segs.append(o)
+    for f in range(f0, f1 + 1, 2):
+        for k, o in enumerate(segs):
+            ph = (f * 0.7 - k) % (period / 2)
+            if mode == "flat":
+                z = 0.0
+            elif mode == "dance":
+                z = 0.08 * math.sin(f * 0.9 + k * 1.3) * (1 if k % 2 else -0.7)
+            else:
+                z = 0.1 if ph < 0.8 else (-0.04 if ph < 1.6 else 0.0)
+            key(o, f, loc=(-w / 2 + (k + 0.5) * w / n, 0, z))
+    return root
+
+
+def gas_station(loc=(0, 0, 0), sign="GAS-N-GO"):
+    """A grubby gas station: shop with a glass door (door at loc + (0, 3.0)), canopy and two pumps in front."""
+    x, y, z = loc
+    reset_scene(sky=(0.55, 0.7, 0.95), sky_strength=0.8, sun_energy=2.4, sun_angle=(50, 0, 30))
+    ground((0.32, 0.32, 0.34), size=60)
+    shop = (0.88, 0.86, 0.8)
+    box((7, 4, 3.2), (x, y + 5, 1.6), shop, bevel=0.03)
+    box((7.2, 0.1, 0.6), (x, y + 2.95, 3.0), (0.85, 0.12, 0.1), bevel=0.01)                       # red fascia
+    t = text(sign, (x, y + 2.88, 3.0), (1, 1, 1), size=0.42, extrude=0.02)
+    t.data.materials[0] = mat((1, 1, 0.9), emit=2.0)
+    box((1.1, 0.06, 2.1), (x, y + 2.98, 1.05), (0.35, 0.5, 0.6), bevel=0.01, rough=0.1)          # glass door
+    for wx in (-2.3, 2.3):
+        box((2.2, 0.06, 1.4), (x + wx, y + 2.98, 1.4), (0.4, 0.55, 0.65), bevel=0.01, rough=0.1)
+        text("COLD BEER\nHOT DOGS" if wx < 0 else "PILLS\nLOTTO", (x + wx, y + 2.93, 1.4), (0.95, 0.85, 0.2),
+             size=0.22, extrude=0.0)
+    box((8, 4, 0.3), (x, y - 1.5, 4.2), (0.92, 0.92, 0.92), bevel=0.02)                           # canopy
+    box((8.04, 4.04, 0.12), (x, y - 1.5, 4.0), (0.85, 0.12, 0.1), bevel=0.0)
+    for cx in (-2.8, 2.8):
+        box((0.3, 0.3, 4.0), (x + cx, y - 1.5, 2.0), (0.9, 0.9, 0.9), bevel=0.02)
+    for px in (-1.6, 1.6):
+        box((0.5, 0.35, 1.5), (x + px, y - 1.5, 0.75), (0.85, 0.12, 0.1), bevel=0.03)
+        box((0.36, 0.02, 0.3), (x + px, y - 1.69, 1.15), (0.1, 0.12, 0.1), bevel=0, emit=0.8)
+    _glow_light("canopy", (x, y - 1.5, 3.7), (1.0, 0.97, 0.9), 400, radius=2.0)
+    return t
+
+
+def pill_box(parent=None, loc=(0, 0, 0), rot=(0, 0, 0), s=1.0, name="RHINO\nTHUNDER XXL"):
+    """The suspicious gas-station pill box (front faces -Y): a horse being struck by lightning. Returns
+    dict(root, bolt) - toggle the bolt's emission/visibility for a flash."""
+    root = empty("pillbox", loc, parent)
+    root.rotation_euler = rot
+    root.scale = (s, s, s)
+    purple, gold = (0.35, 0.05, 0.45), (1.0, 0.82, 0.1)
+    box((0.24, 0.07, 0.34), (0, 0, 0), purple, root, bevel=0.01)
+    box((0.22, 0.072, 0.03), (0, 0, 0.15), gold, root, bevel=0)
+    t = text(name, (0, -0.037, 0.11), gold, size=0.032, parent=root, extrude=0.0)
+    t.location, t.data.space_line = (0, -0.037, 0.105), 0.8
+    t.data.materials[0] = mat(gold, emit=0.6)
+    horse = empty("horse", (0, -0.04, -0.03), root)
+    brown = (0.5, 0.3, 0.15)
+    ball(0.045, (0, 0, 0), brown, horse, scale=(1.4, 0.4, 0.8))
+    ball(0.025, (0.07, 0, 0.04), brown, horse, scale=(1.3, 0.4, 0.8))
+    box((0.02, 0.01, 0.05), (0.055, 0, 0.02), brown, horse, rot=(0, -0.6, 0), bevel=0)
+    for lx in (-0.04, -0.02, 0.025, 0.045):
+        box((0.01, 0.01, 0.05), (lx, 0, -0.045), brown, horse, bevel=0)
+    box((0.05, 0.01, 0.006), (-0.07, 0, 0.01), (0.2, 0.12, 0.06), horse, rot=(0, 0.5, 0), bevel=0)  # tail
+    for sx in (-1, 1):                                                                             # cartoon shock lines
+        box((0.03, 0.005, 0.004), (sx * 0.085, 0, 0.03), (1, 1, 0.6), horse, rot=(0, sx * 0.6, 0), bevel=0, emit=2)
+    bolt = empty("bolt", (0.02, -0.042, 0.06), root)
+    for (bx, bz, a, ln) in ((0.0, 0.03, 0.5, 0.05), (-0.008, 0.0, -0.5, 0.04), (0.0, -0.03, 0.5, 0.05)):
+        b = box((0.012, 0.004, ln), (bx, 0, bz), gold, bolt, rot=(0, a, 0), bevel=0)
+        b.data.materials[0] = mat((1.0, 0.95, 0.4), emit=5.0)
+    for k, ln in enumerate(("100% LEGAL-ISH", "NOT FOR HUMANS", "MAX STRENGTH")):
+        tt = text(ln, (0, -0.037, -0.095 - k * 0.022), (1, 1, 1), size=0.014, parent=root, extrude=0.0)
+        tt.location = (0, -0.037, -0.095 - k * 0.022)
+        if k == 1:
+            tt.data.materials[0] = mat((1, 0.3, 0.3), emit=0.8)
+    return dict(root=root, bolt=bolt)
+
+
+def filthy_bathroom(seed=3):
+    """A disgusting gas-station bathroom (3.2 x 3 m, back wall at y=1.5, door in the right wall).
+    Returns dict(door_pivot, bulb, toilet)."""
+    r = random.Random(seed)
+    reset_scene(sky=(0.2, 0.2, 0.18), sky_strength=0.3, sun_energy=0.0)
+    fl = box((3.4, 3.4, 0.1), (0, 0, -0.05), (0.6, 0.6, 0.5), bevel=0)
+    fl.data.materials[0] = checker_mat((0.62, 0.6, 0.45), (0.3, 0.28, 0.2), scale=6.0, rough=0.5)
+    grime = (0.6, 0.62, 0.42)
+    back = box((3.4, 0.12, 2.8), (0, 1.56, 1.4), grime, bevel=0)
+    back.data.materials[0] = noise_mat(grime, (0.38, 0.33, 0.2), scale=2.5)
+    left = box((0.12, 3.4, 2.8), (-1.66, 0, 1.4), grime, bevel=0)
+    left.data.materials[0] = back.data.materials[0]
+    _wall("y", 1.66, (-1.7, 1.7), 2.8, hole=(-0.2, 0.7, 0, 2.05), color=grime)
+    box((3.4, 3.4, 0.1), (0, 0, 2.85), (0.45, 0.43, 0.35), bevel=0)
+    for k in range(14):                                                                            # stains
+        x, z = r.uniform(-1.5, 1.5), r.uniform(0.2, 2.4)
+        ball(r.uniform(0.08, 0.25), (x, 1.5, z), r.choice([(0.35, 0.25, 0.1), (0.25, 0.3, 0.1), (0.2, 0.16, 0.1)]),
+             scale=(1, 0.08, r.uniform(1.2, 2.5)), rough=0.4)
+    for k in range(6):                                                                             # puddles
+        ball(r.uniform(0.15, 0.35), (r.uniform(-1.3, 1.3), r.uniform(-1.2, 1.2), 0.0), (0.75, 0.68, 0.2),
+             scale=(1.3, 1, 0.03), rough=0.05)
+    tl = toilet((-0.9, 1.2, 0), rot_z=0.0)
+    ball(0.17, (-0.9, 1.12, 0.42), (0.35, 0.25, 0.08), scale=(1, 1.2, 0.15), rough=0.2)           # do not look
+    box((0.55, 0.4, 0.15), (0.55, 1.3, 0.9), (0.85, 0.85, 0.82), bevel=0.04, rough=0.2)           # sink
+    box((0.5, 0.03, 0.6), (0.55, 1.49, 1.55), (0.45, 0.5, 0.48), bevel=0.01, rough=0.1)           # cracked mirror
+    for a in (0.4, -0.7, 1.2):
+        box((0.004, 0.005, 0.5), (0.55, 1.47, 1.55), (0.15, 0.15, 0.15), rot=(0, a, 0), bevel=0)
+    for (msg, x, z, c) in (("NO REFUNDS", -1.1, 2.1, (0.8, 0.1, 0.1)), ("TRUST ME", 1.1, 2.2, (0.1, 0.2, 0.7)),
+                           ("RIP DEREK", -0.2, 2.45, (0.1, 0.1, 0.1))):
+        t = text(msg, (x, 1.49, z), c, size=0.14, extrude=0.0)
+        t.rotation_euler = (math.pi / 2, 0, r.uniform(-0.15, 0.15))
+    pv = empty("door_pivot", (0.7, 1.66, 0))
+    pv.rotation_euler = (0, 0, 0)
+    box((0.12, 0.88, 2.0), (0, -0.44, 1.0), (0.4, 0.3, 0.22), pv, bevel=0.01)                      # door (in wall)
+    pv.location = (1.66, 0.7, 0)
+    box((0.08, 0.06, 0.06), (1.6, 0.0, 1.0), (0.7, 0.7, 0.72), metal=0.7)
+    bulb = _glow_light("dirty_bulb", (0, 0, 2.6), (1.0, 0.92, 0.6), 160, radius=0.2)
+    ball(0.06, (0, 0, 2.7), (1, 0.95, 0.7), emit=4)
+    _glow_light("bath_fill", (0, -2.6, 1.7), (0.9, 0.95, 0.85), 70, radius=1.5)
+    return dict(door_pivot=pv, bulb=bulb, toilet=tl)
+
+
+def flicker(light, f0, f1, base, seed=1):
+    r = random.Random(seed)
+    for f in range(f0, f1, 3):
+        key_energy(light, f, base * (0.15 if r.random() < 0.18 else r.uniform(0.85, 1.05)))
+
+
+def room_flies(center, f0, f1, n=6, r=0.6, seed=4):
+    rr = random.Random(seed)
+    for k in range(n):
+        fl = empty("rfly", center)
+        ball(0.02, (0, 0, 0), (0.05, 0.05, 0.05), fl, seg=8)
+        ph, rad, sp = rr.uniform(0, 6.28), r * rr.uniform(0.6, 1.3), rr.uniform(0.2, 0.35)
+        for f in range(f0, f1 + 1, 2):
+            a = ph + (f - f0) * sp
+            key(fl, f, loc=(center[0] + rad * math.cos(a), center[1] + rad * math.sin(a) * 0.6,
+                            center[2] + 0.2 * math.sin(f * 0.4 + k)))
+
+
+def wall_vending(loc, label="RHINO\nTHUNDER"):
+    """A wall-mounted condom/pill vending box (front faces -Y). Returns (root, slot_loc)."""
+    root = empty("vend", loc)
+    box((0.45, 0.18, 0.6), (0, 0, 0), (0.65, 0.65, 0.68), root, bevel=0.02, metal=0.5, rough=0.4)
+    box((0.38, 0.02, 0.25), (0, -0.095, 0.12), (0.35, 0.05, 0.45), root, bevel=0, emit=0.8)
+    t = text(label, (0, -0.108, 0.12), (1.0, 0.85, 0.1), size=0.055, parent=root, extrude=0.0)
+    t.location = (0, -0.108, 0.12)
+    t.data.materials[0] = mat((1.0, 0.85, 0.1), emit=1.5)
+    box((0.06, 0.02, 0.03), (0.13, -0.1, -0.12), (0.2, 0.2, 0.2), root, bevel=0)                  # coin slot
+    box((0.25, 0.03, 0.08), (0, -0.1, -0.22), (0.1, 0.1, 0.1), root, bevel=0.01)                  # tray
+    text("$5", (0.13, -0.11, -0.06), (1, 1, 1), size=0.04, parent=root, extrude=0.0).location = (0.13, -0.11, -0.06)
+    return root
+
+
+def xray_set(loc=(80, 0, 0)):
+    """A dark blue X-ray screen with a white ribcage. Returns the heart root (at the ribcage centre)."""
+    x, y, z = loc
+    blue = (0.05, 0.12, 0.3)
+    box((6, 0.1, 8), (x, y + 0.6, z + 1.2), blue, bevel=0, emit=0.6)
+    bone = (0.92, 0.95, 1.0)
+    bm = mat(bone, emit=1.2)
+    o = box((0.06, 0.04, 1.0), (x, y, z + 1.2), bone, bevel=0.01)
+    o.data.materials[0] = bm
+    for k in range(6):
+        for sx in (-1, 1):
+            rib = torus(0.32 - k * 0.012, 0.018, (x + sx * 0.18, y, z + 1.55 - k * 0.13), bone,
+                        rot=(math.pi / 2, 0, 0))
+            rib.scale = (1, 0.55, 1)
+            rib.data.materials[0] = bm
+    for sx in (-1, 1):
+        o = cyl(0.03, 0.5, (x + sx * 0.32, y, z + 1.85), bone, rot=(0, math.pi / 2 + sx * 0.25, 0))
+        o.data.materials[0] = bm
+    ball(0.25, (x, y + 0.1, z + 2.15), bone, scale=(0.9, 0.6, 1.1)).data.materials[0] = mat(bone, emit=0.6)
+    h = heart_shape(None, (x + 0.06, y - 0.08, z + 1.25), s=1.4, color=(0.95, 0.1, 0.15), emit=1.8)
+    for sx in (-1, 1):                                                                              # tiny sunglasses
+        box((0.08, 0.01, 0.045), (sx * 0.07, -0.11, 0.06), (0.02, 0.02, 0.02), h, bevel=0.01)
+    box((0.06, 0.01, 0.012), (0, -0.11, 0.07), (0.02, 0.02, 0.02), h, bevel=0)
+    _glow_light("xray_front", (x, y - 2.0, z + 1.4), (0.7, 0.8, 1.0), 120, radius=1.0)
+    return h
+
+
+def mailbox(loc, rot_z=0.0):
+    """Returns (root, flap_pivot)."""
+    root = empty("mailbox", loc)
+    root.rotation_euler = (0, 0, rot_z)
+    cyl(0.04, 1.0, (0, 0, 0.5), (0.4, 0.28, 0.18), root)
+    box((0.25, 0.45, 0.22), (0, 0, 1.1), (0.15, 0.25, 0.55), root, bevel=0.05)
+    flap = empty("flap", (0, -0.225, 1.0), root)
+    box((0.25, 0.02, 0.22), (0, 0, 0.11), (0.12, 0.2, 0.45), flap, bevel=0.01)
+    box((0.03, 0.15, 0.03), (0.14, 0.05, 1.25), (0.9, 0.1, 0.1), root, bevel=0.005)
+    return root, flap
+
+
+def coupon(parent=None, loc=(0, 0, 0), rot=(0, 0, 0), s=1.0, lines=("GAS-N-GO", "BUY 2", "GET 1 FREE")):
+    root = empty("coupon", loc, parent)
+    root.rotation_euler = rot
+    root.scale = (s, s, s)
+    box((0.42, 0.006, 0.24), (0, 0, 0), (1.0, 0.95, 0.6), root, bevel=0)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            box((0.42, 0.007, 0.012), (0, 0, sz * 0.112), (0.85, 0.12, 0.1), root, bevel=0)
+    for k, (ln, sz) in enumerate(zip(lines, (0.03, 0.06, 0.045))):
+        t = text(ln, (0, -0.005, 0.07 - k * 0.065), (0.75, 0.08, 0.08), size=sz, parent=root, extrude=0.0)
+        t.location = (0, -0.005, 0.07 - k * 0.065)
+    return root
+
+
+def pill_bag(parent=None, loc=(0, 0, 0), rot=(0, 0, 0), n=14, seed=2):
+    """A plastic shopping bag overflowing with purple pill boxes."""
+    r = random.Random(seed)
+    root = empty("pillbag", loc, parent)
+    root.rotation_euler = rot
+    bag = ball(0.3, (0, 0, -0.25), (0.95, 0.95, 0.95), root, scale=(1, 0.75, 1.15), rough=0.3)
+    for sx in (-1, 1):
+        torus(0.08, 0.012, (sx * 0.12, 0, 0.1), (0.95, 0.95, 0.95), root, rot=(math.pi / 2, 0, 0))
+    for k in range(n):
+        pill_box(root, (r.uniform(-0.2, 0.2), r.uniform(-0.12, 0.12), 0.0 + r.uniform(-0.05, 0.25)),
+                 rot=(r.uniform(-0.6, 0.6), r.uniform(-0.6, 0.6), r.uniform(-1, 1)), s=0.55)
+    return root
