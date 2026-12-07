@@ -3870,3 +3870,193 @@ def book(parent=None, loc=(0, 0, 0), rot=(0, 0, 0)):
         box((0.15, 0.2, 0.02), (s * 0.078, 0, 0), (0.6, 0.15, 0.15), root, rot=(0, s * 0.18, 0), bevel=0.003)
         box((0.14, 0.19, 0.012), (s * 0.075, 0, 0.012), (0.97, 0.95, 0.88), root, rot=(0, s * 0.18, 0), bevel=0.002)
     return root
+
+
+# ---------------------------------------------------------------- episode 17 (the cow's date)
+COW_W, COW_B = (0.97, 0.96, 0.93), (0.08, 0.08, 0.09)
+BULL = (0.36, 0.2, 0.12)
+SHEATH = (1.0, 0.52, 0.68)
+
+
+class Cow:
+    """A cartoon cow facing -Y, root on the ground between the hooves. Legs are pivots (rotate X to fold).
+    kind: "cow" (white, black spots), "bull" (brown, nose ring, bow tie), "calf" (small cow)."""
+
+    def __init__(self, loc=(0, 0, 0), rot_z=0.0, kind="cow", name="cow", s=None):
+        bull = kind == "bull"
+        body_c = BULL if bull else COW_W
+        self.root = empty(name, loc)
+        self.root.rotation_euler = (0, 0, rot_z)
+        sc = s if s is not None else (0.5 if kind == "calf" else (1.08 if bull else 1.0))
+        self.root.scale = (sc, sc, sc)
+        self.body = empty(name + "_body", (0, 0, 0.95), self.root)
+        box((0.56, 1.3, 0.58), (0, 0, 0), body_c, self.body, bevel=0.2)
+        r = random.Random(17 if not bull else 18)
+        if not bull:
+            for _ in range(7):                                         # spots on the sides and back
+                side = r.choice((-1, 1))
+                ball(r.uniform(0.1, 0.17), (side * 0.27, r.uniform(-0.5, 0.5), r.uniform(-0.15, 0.2)), COW_B,
+                     self.body, scale=(0.25, 1.2, 1.0))
+            ball(0.16, (0.05, 0.25, 0.28), COW_B, self.body, scale=(1.2, 1.3, 0.25))
+        self.legs = {}
+        for tag, (x, y) in {"FR": (-0.17, -0.45), "FL": (0.17, -0.45), "BR": (-0.17, 0.45), "BL": (0.17, 0.45)}.items():
+            lp = empty(f"{name}_leg{tag}", (x, y, -0.2), self.body)
+            cyl(0.075, 0.62, (0, 0, -0.31), body_c, lp)
+            cyl(0.085, 0.12, (0, 0, -0.69), (0.15, 0.12, 0.1), lp)
+            self.legs[tag] = lp
+        tail = empty(name + "_tail", (0, 0.66, 0.15), self.body)
+        cyl(0.025, 0.55, (0, 0.05, -0.27), body_c, tail, rot=(0.15, 0, 0))
+        ball(0.06, (0, 0.09, -0.56), COW_B if not bull else (0.15, 0.08, 0.05), tail, scale=(1, 1, 1.6))
+        self.tail = tail
+        self.head = empty(name + "_head", (0, -0.72, 0.22), self.body)
+        box((0.36, 0.44, 0.36), (0, -0.08, 0.02), body_c, self.head, bevel=0.12)
+        box((0.38, 0.2, 0.24), (0, -0.33, -0.08), (0.96, 0.66, 0.68), self.head, bevel=0.08)       # muzzle
+        for sd in (-1, 1):
+            ball(0.03, (sd * 0.08, -0.43, -0.06), (0.35, 0.15, 0.18), self.head, scale=(1, 0.5, 1.3))
+        self.eyes, self.whites = [], []
+        for sd in (-1, 1):
+            w = ball(0.06, (sd * 0.13, -0.27, 0.1), (0.98, 0.98, 0.98), self.head, rough=0.3)
+            e = ball(0.032, (sd * 0.135, -0.315, 0.105), (0.03, 0.03, 0.04), self.head, rough=0.15)
+            ball(0.01, (sd * 0.135 + 0.01, -0.343, 0.118), (1, 1, 1), e)
+            self.whites.append(w)
+            self.eyes.append(e)
+            ball(0.07, (sd * 0.24, 0.0, 0.12), body_c, self.head, scale=(1.4, 0.4, 0.7))          # ears
+            cone(0.04, 0.008, 0.2, (sd * 0.16, 0.02, 0.28), (0.95, 0.9, 0.75), self.head,
+                 rot=(0, sd * 0.9, 0))                                                            # horns
+        if bull:
+            torus(0.05, 0.012, (0, -0.44, -0.14), (0.95, 0.75, 0.25), self.head, rot=(0, math.pi / 2, 0),
+                  metal=0.9, rough=0.2)
+            box((0.24, 0.06, 0.1), (0, -0.62, 0.12), (0.8, 0.1, 0.15), self.body, bevel=0.03)        # bow tie
+            ball(0.04, (0, -0.65, 0.12), (0.6, 0.05, 0.1), self.body)
+            for sd in (-1, 1):
+                cone(0.06, 0.0, 0.1, (sd * 0.08, -0.64, 0.12), (0.8, 0.1, 0.15), self.body,
+                     rot=(0, sd * math.pi / 2, 0))
+
+    def blink(self, frame):
+        for e in self.whites + self.eyes:
+            key(e, frame - 2, scale=(1, 1, 1))
+            key(e, frame, scale=(1, 1, 0.1))
+            key(e, frame + 3, scale=(1, 1, 1))
+
+    def auto_blink(self, n, every=(40, 70), seed=5):
+        r = random.Random(seed)
+        f = r.randint(8, 25)
+        while f < n - 4:
+            self.blink(f)
+            f += r.randint(*every)
+
+    def nod(self, f0, f1, rate=8, amt=18):
+        for k, f in enumerate(range(f0, f1, rate)):
+            key(self.head, f, rot=(math.radians(amt if k % 2 else -amt * 0.3), 0, 0))
+        key(self.head, f1, rot=(0, 0, 0))
+
+    def wag(self, f0, f1, rate=8):
+        for k, f in enumerate(range(f0, f1, rate)):
+            key(self.tail, f, rot=(0, math.radians(25 if k % 2 else -25), 0))
+
+
+def sheath_mat(alpha=0.55):
+    m = bpy.data.materials.new("sheath")
+    m.use_nodes = True
+    p = m.node_tree.nodes["Principled BSDF"]
+    p.inputs["Base Color"].default_value = (*SHEATH, 1)
+    p.inputs["Roughness"].default_value = 0.12
+    p.inputs["Alpha"].default_value = alpha
+    m.blend_method = "BLEND"
+    m.shadow_method = "HASHED"
+    m.show_transparent_back = False
+    return m
+
+
+def sheath(parent=None, loc=(0, 0, 0), rot=(0, 0, 0), r=0.24, length=0.55, alpha=0.55):
+    """The big pink condom sleeve: a tube along local -Y with a round tip and a nub, a rolled ring at +Y."""
+    root = empty("sheath", loc, parent)
+    root.rotation_euler = rot
+    m = sheath_mat(alpha)
+    parts = [cyl(r, length, (0, -length / 2, 0), SHEATH, root, rot=(math.pi / 2, 0, 0), verts=32),
+             ball(r, (0, -length, 0), SHEATH, root, seg=32),
+             ball(r * 0.22, (0, -length - r - 0.02, 0), SHEATH, root, scale=(1, 1.4, 1)),
+             torus(r + 0.015, 0.02, (0, 0, 0), SHEATH, root, rot=(math.pi / 2, 0, 0))]
+    for o in parts:
+        o.data.materials[0] = m
+    parts[-1].data.materials[0] = sheath_mat(0.9)
+    return root
+
+
+def veil(parent, loc=(0, 0, 0)):
+    m = sheath_mat(0.45)
+    m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (1, 1, 1, 1)
+    v = cone(0.3, 0.08, 0.55, loc, (1, 1, 1), parent, rot=(math.radians(-60), 0, 0))
+    v.data.materials[0] = m
+    torus(0.1, 0.02, (loc[0], loc[1] - 0.05, loc[2] + 0.16), (1.0, 0.75, 0.8), parent)            # flower crown
+    return v
+
+
+def top_hat(parent, loc=(0, 0, 0)):
+    root = empty("tophat", loc, parent)
+    cyl(0.2, 0.02, (0, 0, 0), (0.05, 0.05, 0.06), root)
+    cyl(0.13, 0.26, (0, 0, 0.13), (0.05, 0.05, 0.06), root)
+    cyl(0.135, 0.04, (0, 0, 0.04), (0.75, 0.1, 0.15), root)
+    return root
+
+
+def rose(parent, loc=(0, 0, 0), rot=(0, 0, 0)):
+    root = empty("rose", loc, parent)
+    root.rotation_euler = rot
+    cyl(0.008, 0.32, (0, 0, 0), (0.2, 0.55, 0.2), root, rot=(0, math.pi / 2, 0))
+    ball(0.045, (0.17, 0, 0), (0.85, 0.05, 0.12), root, scale=(1, 1, 1.2))
+    return root
+
+
+def restaurant_set():
+    reset_scene(sky=(0.2, 0.15, 0.12), sky_strength=0.3, sun_energy=0.0)
+    fl = box((14, 14, 0.2), (0, 0, -0.1), (0.35, 0.18, 0.12), bevel=0)
+    fl.data.materials[0] = noise_mat((0.35, 0.18, 0.12), (0.28, 0.14, 0.09), scale=1.2)
+    box((14, 0.2, 5), (0, 3.2, 2.5), (0.45, 0.08, 0.12), bevel=0)                                 # burgundy wall
+    box((0.2, 14, 5), (-4.5, 0, 2.5), (0.42, 0.07, 0.11), bevel=0)
+    box((14, 0.22, 0.12), (0, 3.08, 1.0), (0.85, 0.7, 0.35), bevel=0, metal=0.6, rough=0.3)          # gold rail
+    for x in (-2.6, 0.0, 2.6):                                                                       # sconces
+        s = ball(0.12, (x, 3.02, 2.2), (1.0, 0.8, 0.5), scale=(1, 0.5, 1.3))
+        s.data.materials[0] = unique_emit_mat((1.0, 0.8, 0.5), 4.0, "sconce")
+        _glow_light("sconce", (x, 2.7, 2.2), (1.0, 0.7, 0.45), 60.0, radius=0.3)
+    for (x, y) in ((-2.8, 1.8), (2.9, 2.0), (-3.4, -1.5)):                                          # empty tables
+        dining_table((x, y, 0), candle=True)
+    _glow_light("room_fill", (0.5, -3.5, 2.6), (1.0, 0.85, 0.7), 220.0, radius=1.5)
+
+
+def dining_table(loc, candle=True, r=0.55):
+    x, y, _ = loc
+    cyl(r, 0.04, (x, y, 0.76), (0.98, 0.97, 0.94), rough=0.8)
+    cyl(r + 0.02, 0.3, (x, y, 0.62), (0.98, 0.97, 0.94), rough=0.8)
+    cyl(0.05, 0.7, (x, y, 0.35), (0.2, 0.15, 0.12))
+    if candle:
+        cyl(0.025, 0.2, (x, y, 0.88), (0.98, 0.95, 0.85))
+        f = ball(0.022, (x, y, 1.0), (1.0, 0.7, 0.3), scale=(1, 1, 1.8))
+        f.data.materials[0] = unique_emit_mat((1.0, 0.7, 0.3), 8.0, "flame")
+        _glow_light("candle", (x, y, 1.06), (1.0, 0.65, 0.35), 25.0, radius=0.05)
+
+
+def big_bathroom():
+    """A roomy bathroom: freestanding tub mid-room (x -1.6..0.8, y 0.38..1.12), back wall y=2.3. For the cow."""
+    reset_scene(sky=(0.5, 0.72, 0.98), sky_strength=0.7, sun_energy=1.6, sun_angle=(50, 0, -40))
+    fl = box((9, 9, 0.1), (0, 0, -0.05), PORCELAIN, bevel=0)
+    fl.data.materials[0] = checker_mat((0.95, 0.95, 0.93), (0.22, 0.52, 0.58), scale=2.0, rough=0.25)
+    for (sz, loc, c) in (((9, 0.15, 3.0), (0, 2.38, 1.5), BATH_WALL), ((0.15, 9, 3.0), (-3.2, 0, 1.5), BATH_WALL),
+                         ((0.15, 9, 3.0), (3.0, 0, 1.5), BATH_WALL)):
+        box(sz, loc, c, bevel=0)
+    box((9, 0.03, 1.1), (0, 2.29, 0.55), (0.93, 0.94, 0.91), bevel=0, rough=0.2)                 # tiles
+    box((9, 0.04, 0.05), (0, 2.28, 1.12), (0.18, 0.4, 0.45), bevel=0)
+    box((1.2, 0.04, 0.9), (1.6, 2.29, 1.75), (0.7, 0.85, 0.95), bevel=0.01, rough=0.05)        # mirror
+    box((0.7, 0.45, 0.12), (1.6, 2.08, 0.85), PORCELAIN, bevel=0.04, rough=0.15)                 # sink
+    box((0.12, 0.4, 0.8), (1.6, 2.15, 0.4), PORCELAIN, bevel=0.03)
+    toilet((2.45, 1.5, 0), rot_z=-math.pi / 2)
+    box((0.04, 1.3, 1.1), (-3.12, 0.4, 1.7), (0.6, 0.8, 1.0), emit=0.6, bevel=0)                 # window
+    x0, x1, y0, y1, h = -1.6, 0.8, 0.38, 1.12, 0.55
+    box((x1 - x0, y1 - y0, h), ((x0 + x1) / 2, (y0 + y1) / 2, h / 2), PORCELAIN, bevel=0.08, rough=0.15)
+    box((x1 - x0 - 0.12, y1 - y0 - 0.12, 0.02), ((x0 + x1) / 2, (y0 + y1) / 2, h + 0.003), (0.78, 0.86, 0.9),
+        bevel=0.04, rough=0.1)
+    rubber_duck((0.6, 0.5, h + 0.01), s=0.8)
+    box((0.5, 0.04, 0.6), (-2.3, 2.28, 1.4), (0.95, 0.55, 0.5), bevel=0.02, rough=0.95)          # towel
+    box((9, 9, 0.1), (0, 0, 3.0), (0.92, 0.92, 0.9), bevel=0)
+    _glow_light("bulb", (-0.3, 0.0, 2.7), (1.0, 0.88, 0.72), 260, radius=0.8)
+    _glow_light("fill", (0.5, -2.8, 1.8), (0.9, 0.95, 1.0), 140, radius=1.2)
